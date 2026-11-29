@@ -1,8 +1,8 @@
 # Embervale Tracker
 
-See which Flame Shrines, Flame Sanctums and Ancient Spires you still have to find in Enshrouded.
+See which Flame Shrines, Flame Sanctums, Ancient Spires, Ancient Obelisks, Shroud Roots and Elixir Wells you still have to find in Enshrouded.
 
-Embervale Tracker shows a map of Embervale with every Flame Shrine, Flame Sanctum and Ancient Spire. Load your save and it marks the ones you have found and the ones you are still missing, with your own fog of war on the map.
+Embervale Tracker shows a map of Embervale with every Flame Shrine, Flame Sanctum, Ancient Spire, Ancient Obelisk, Shroud Root and Elixir Well. Load your save and it marks the ones you have found and the ones you are still missing, with your own fog of war on the map.
 
 ![Embervale Tracker with a save loaded: the list of locations per region on the left, the map of Embervale with every flame and spire on the right.](docs/screenshot.png)
 
@@ -15,6 +15,10 @@ Some Steam achievements, such as Spark of the Veilwater Basin, ask you to find e
 ![The Steam achievement Spark of the Veilwater Basin: "Find all flame shrines and sanctums in the Veilwater Basin." 0.5% of players have it.](docs/spark-of-the-veilwater-basin.png)
 
 They are tedious to complete because the in-game map shows visited and unvisited Flame Shrines and Flame Sanctums with the same icon. Embervale Tracker marks the ones you have found, so you can see which ones you still have to visit.
+
+Other achievements ask you to read every Ancient Obelisk or destroy every Shroud Root in a region. Embervale Tracker marks the obelisks you have read and the roots you have destroyed too. Each root is listed under the region whose achievement counts it, even the few that stand just outside it.
+
+Elixir Wells give no achievement, but Embervale Tracker lists them too. Like the game's map, it shows a well as cleared once the Shroud Root at its bottom is destroyed.
 
 ## Get started
 
@@ -51,9 +55,12 @@ The app only reads your save files. It never changes them. See also the [code si
    - **Desktop app:** on the first start it lists the characters it found. Pick one. To switch later, use the character button in the top bar.
    - **Browser:** click **Load save** and pick your save file, or drag the file onto the page.
 2. **See what you are missing.** The list on the left shows each region with how many locations you have found. Click **Missing** at the top to list only the ones you still have to find.
+
+   The **Regions** panel on the map shows each region's achievements: its flames, obelisks and Shroud Roots. The ring counts all three together, and an icon gets a check mark once that achievement is complete. A region is done when all its achievements are. Ancient Spires and Elixir Wells count toward no achievement, so they do not count here. Blackmire's obelisk and roots do count, although the game has no achievement for them.
+
 3. **Find the next one.** Click a location in the list or on the map, and the map zooms to it. In the box that opens, **Next missing** jumps to the next location you have not found yet.
 
-Flames under the fog, on ground you have not explored yet, show on the map too. To keep the surprise, turn off **Show … flames in unexplored areas** at the top of the list.
+Flames, obelisks, roots and wells under the fog, on ground you have not explored yet, show on the map too. To keep the surprise, turn off **Show … locations in unexplored areas** at the top of the list.
 
 To move around the map, drag it, and zoom with the mouse wheel or the **+** and **−** buttons.
 
@@ -89,7 +96,8 @@ The locations and region borders come from the game files, which [kfc-parser](ht
 kfc-parser unpack -g <Enshrouded folder> -o <output folder>
 ```
 
-- **Flame shrines, sanctums and Ancient Spires** (`src/locations.ts`): their positions and knowledge ids are in the world's `SceneResource`. A spire uses the first knowledge id that its fast travel marker unlocks.
+- **Flame shrines, sanctums, Ancient Spires and Ancient Obelisks** (`src/locations.ts`): their positions and knowledge ids are in the world's `SceneResource`. A spire uses the first knowledge id that its fast travel marker unlocks. An obelisk uses the knowledge id of its `prop_ancient_obelisk_…` entry, which the game's `achievement_all_Obelisks_read_…` queries check. A Shroud Root uses the knowledge id of its `Loot_Node_Well_Core_Object_SkillPointPlant_…` entry. The game's `achievement_all_shroudRoots_destroyed_…` queries say which region each root counts for.
+- **Elixir Wells** (`src/locations.ts`): a well stands where its `8kMapLabel_…_ElixirWell_…` entry is, and uses that entry's knowledge id. Its template's `completedStateQuery` names the Shroud Root, or roots, that complete it.
 - **Region borders** (`src/regions.ts`): generated from the world's biome map, a 1280 × 1280 grid with 8 m cells:
 
   ```sh
@@ -140,4 +148,4 @@ Privacy: this program will not transfer any information to other networked syste
 
 The source code is licensed under the [Apache License 2.0](LICENSE).
 
-Enshrouded and its assets, such as the map and the flame shrine and Ancient Spire icons, are the property of Keen Games. They are not covered by this license. This project is not affiliated with Keen Games.
+Enshrouded and its assets, such as the map and the flame shrine, Ancient Spire, Ancient Obelisk, Shroud Root and Elixir Well icons, are the property of Keen Games. They are not covered by this license. This project is not affiliated with Keen Games.

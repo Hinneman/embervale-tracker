@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, test } from "vitest";
 import { exploredIds as findExploredIds } from "./fog.ts";
 import { locations } from "./locations.ts";
 import type { FogMap } from "./save.ts";
-import { completeRegionCount, exploredIds, foundIds, isShown, regionProgress, showUnexplored, unexploredFlameCount } from "./state.ts";
+import { completeRegionCount, exploredIds, foundIds, isShown, regionProgress, showUnexplored, stateOf, unexploredCount } from "./state.ts";
 
 const find = (region: string, kind: string, number = 1) =>
   locations.find((location) => location.region === region && location.kind === kind && location.number === number)!;
@@ -12,6 +12,8 @@ const springlandsShrine = find("Springlands", "shrine", 1);
 const kindlewastesSpire = find("Kindlewastes", "spire");
 const kindlewastesLitShrine = find("Kindlewastes", "shrine", 1);
 const kindlewastesMissingShrine = find("Kindlewastes", "shrine", 2);
+const kindlewastesObelisk = find("Kindlewastes", "obelisk", 1);
+const kindlewastesRoot = find("Kindlewastes", "root", 1);
 
 // A fog grid of 1280 by 1280 cells (8 m each, row 0 in the north) where only the cells under the given locations are explored.
 const fogWithExplored = (...explored: (typeof locations)[number][]): FogMap => {
@@ -57,8 +59,16 @@ describe("fog of war", () => {
       expect(isShown(kindlewastesLitShrine)).toBe(true);
     });
 
+    test("an unread obelisk under fog is hidden like a flame", () => {
+      expect(isShown(kindlewastesObelisk)).toBe(false);
+
+      foundIds.value = new Set([kindlewastesObelisk.knowledgeId]);
+
+      expect(isShown(kindlewastesObelisk)).toBe(true);
+    });
+
     test("the switch shows the flames under fog", () => {
-      expect(unexploredFlameCount.value).toBeGreaterThan(0);
+      expect(unexploredCount.value).toBeGreaterThan(0);
 
       showUnexplored.value = true;
 
@@ -69,40 +79,103 @@ describe("fog of war", () => {
       exploredIds.value = null;
 
       expect(isShown(kindlewastesMissingShrine)).toBe(true);
-      expect(unexploredFlameCount.value).toBe(0);
+      expect(unexploredCount.value).toBe(0);
     });
   });
 });
 
+describe("Elixir Wells", () => {
+  const wells = locations.filter((location) => location.kind === "well");
+  const byId = new Map(locations.map((location) => [location.knowledgeId, location]));
+
+  test("each well is completed by Shroud Roots of its own region", () => {
+    expect(wells).toHaveLength(19);
+    for (const well of wells) {
+      expect(well.foundWith?.length).toBeGreaterThan(0);
+      for (const id of well.foundWith!) {
+        expect(byId.get(id)).toMatchObject({ kind: "root", region: well.region });
+      }
+    }
+  });
+
+  test("a well counts as found only when all its roots are destroyed, not when visited", () => {
+    const well = find("Albaneve Summits", "well", 3);
+    const [first, second, third] = well.foundWith!;
+
+    foundIds.value = new Set([well.knowledgeId, first!, second!]);
+    expect(stateOf(well)).toBe("missing");
+
+    foundIds.value = new Set([first!, second!, third!]);
+    expect(stateOf(well)).toBe("found");
+  });
+
+  test("wells count toward no region achievement", () => {
+    expect(regionProgress.value.find((entry) => entry.region === "Kindlewastes")?.total).toBe(
+      locations.filter((location) => location.region === "Kindlewastes" && location.kind !== "spire" && location.kind !== "well").length,
+    );
+  });
+});
+
 describe("region progress", () => {
-  const kindlewastesFlames = locations.filter((location) => location.region === "Kindlewastes" && location.kind !== "spire");
+  const kindlewastesCounted = locations.filter((location) => location.region === "Kindlewastes" && location.kind !== "spire" && location.kind !== "well");
+  const kindlewastesFlames = kindlewastesCounted.filter((location) => location.kind === "shrine" || location.kind === "sanctum");
   const progressOf = (region: string) => regionProgress.value.find((entry) => entry.region === region);
 
   beforeEach(() => {
     exploredIds.value = null;
   });
 
-  test("counts flames only, not the spire", () => {
-    foundIds.value = new Set([kindlewastesLitShrine.knowledgeId, kindlewastesSpire.knowledgeId]);
+  test("counts the flames, obelisks and roots, but not the spire", () => {
+    foundIds.value = new Set([kindlewastesLitShrine.knowledgeId, kindlewastesSpire.knowledgeId, kindlewastesObelisk.knowledgeId, kindlewastesRoot.knowledgeId]);
 
-    expect(progressOf("Kindlewastes")).toEqual({ region: "Kindlewastes", found: 1, total: kindlewastesFlames.length });
+    expect(progressOf("Kindlewastes")).toEqual({
+      region: "Kindlewastes",
+      found: 3,
+      total: kindlewastesCounted.length,
+      achievements: [
+        { kind: "flames", found: 1, total: kindlewastesFlames.length },
+        { kind: "obelisks", found: 1, total: 2 },
+        { kind: "roots", found: 1, total: 12 },
+      ],
+    });
   });
 
-  test("leaves out the regions that have only a spire", () => {
-    expect(regionProgress.value.map((entry) => entry.region)).not.toContain("Low Meadows");
-    expect(regionProgress.value.map((entry) => entry.region)).not.toContain("Blackmire");
+  test("leaves out Low Meadows, which has only a spire", () => {
+    const shown = regionProgress.value.map((entry) => entry.region);
+
+    expect(shown).not.toContain("Low Meadows");
+    expect(shown).toContain("Blackmire");
+    expect(shown).toContain("Ancient Lands");
   });
 
-  test("a region is done when all its flames are lit, even with its spire inactive", () => {
+  test("Blackmire counts its obelisk and roots, though the game has no achievement for them", () => {
+    expect(progressOf("Blackmire")?.achievements.map(({ kind, total }) => [kind, total])).toEqual([
+      ["obelisks", 1],
+      ["roots", 3],
+    ]);
+  });
+
+  test("Ancient Lands has no flames, only its obelisk and roots", () => {
+    expect(progressOf("Ancient Lands")?.achievements.map(({ kind, total }) => [kind, total])).toEqual([
+      ["obelisks", 1],
+      ["roots", 12],
+    ]);
+  });
+
+  test("a region is done only when all its achievements are done, even with its spire inactive", () => {
     foundIds.value = new Set(kindlewastesFlames.map((location) => location.knowledgeId));
+
+    expect(completeRegionCount.value).toBe(0);
+
+    foundIds.value = new Set(kindlewastesCounted.map((location) => location.knowledgeId));
 
     expect(completeRegionCount.value).toBe(1);
   });
 
-  test("flames under fog still count toward the total", () => {
+  test("locations under fog still count toward the total", () => {
     foundIds.value = new Set([kindlewastesLitShrine.knowledgeId]);
     exploredIds.value = findExploredIds(fogWithExplored(kindlewastesLitShrine), locations);
 
-    expect(progressOf("Kindlewastes")?.total).toBe(kindlewastesFlames.length);
+    expect(progressOf("Kindlewastes")?.total).toBe(kindlewastesCounted.length);
   });
 });

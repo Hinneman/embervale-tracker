@@ -1,18 +1,48 @@
+import obeliskMarkerUrl from "./assets/ancient-obelisk-marker.png";
+import obeliskMutedMarkerUrl from "./assets/ancient-obelisk-muted-marker.png";
+import obeliskMutedIconUrl from "./assets/ancient-obelisk-muted.png";
+import obeliskIconUrl from "./assets/ancient-obelisk.png";
 import spireMarkerUrl from "./assets/ancient-spire-marker.png";
 import spireIconUrl from "./assets/ancient-spire.png";
+import wellMarkerUrl from "./assets/elixir-well-marker.png";
+import wellMutedMarkerUrl from "./assets/elixir-well-muted-marker.png";
+import wellMutedIconUrl from "./assets/elixir-well-muted.png";
+import wellIconUrl from "./assets/elixir-well.png";
 import flameMarkerUrl from "./assets/flame-shrine-marker.png";
 import flameMutedMarkerUrl from "./assets/flame-shrine-muted-marker.png";
 import flameMutedIconUrl from "./assets/flame-shrine-muted.png";
 import flameIconUrl from "./assets/flame-shrine.png";
+import rootMarkerUrl from "./assets/shroud-root-marker.png";
+import rootMutedMarkerUrl from "./assets/shroud-root-muted-marker.png";
+import rootMutedIconUrl from "./assets/shroud-root-muted.png";
+import rootIconUrl from "./assets/shroud-root.png";
 import type { LocationKind } from "./locations.ts";
 
-// The game's map marker icons. A found flame uses the game's grey variant. A spire always keeps its colour,
+// The game's map marker icons. A lit flame, a read obelisk, a destroyed root and a cleared well use the game's grey variant. A spire always keeps its colour,
 // because it is a landmark that shows where the flames are, not something to find.
-const iconUrl = (kind: LocationKind, muted: boolean) => (kind === "spire" ? spireIconUrl : muted ? flameMutedIconUrl : flameIconUrl);
+const icons: Record<LocationKind, { normal: string; muted: string }> = {
+  shrine: { normal: flameIconUrl, muted: flameMutedIconUrl },
+  sanctum: { normal: flameIconUrl, muted: flameMutedIconUrl },
+  spire: { normal: spireIconUrl, muted: spireIconUrl },
+  obelisk: { normal: obeliskIconUrl, muted: obeliskMutedIconUrl },
+  root: { normal: rootIconUrl, muted: rootMutedIconUrl },
+  well: { normal: wellIconUrl, muted: wellMutedIconUrl },
+};
 
 // The same icons with their drop shadow baked in, for the map. An SVG filter shadow on each marker
 // made the map take seconds to draw in browsers without graphics acceleration.
-const markerUrl = (kind: LocationKind, muted: boolean) => (kind === "spire" ? spireMarkerUrl : muted ? flameMutedMarkerUrl : flameMarkerUrl);
+const markers: Record<LocationKind, { normal: string; muted: string }> = {
+  shrine: { normal: flameMarkerUrl, muted: flameMutedMarkerUrl },
+  sanctum: { normal: flameMarkerUrl, muted: flameMutedMarkerUrl },
+  spire: { normal: spireMarkerUrl, muted: spireMarkerUrl },
+  obelisk: { normal: obeliskMarkerUrl, muted: obeliskMutedMarkerUrl },
+  root: { normal: rootMarkerUrl, muted: rootMutedMarkerUrl },
+  well: { normal: wellMarkerUrl, muted: wellMutedMarkerUrl },
+};
+
+const iconUrl = (kind: LocationKind, muted: boolean) => icons[kind][muted ? "muted" : "normal"];
+
+const markerUrl = (kind: LocationKind, muted: boolean) => markers[kind][muted ? "muted" : "normal"];
 
 // The marker PNGs are 24 units of icon plus 3 units of shadow margin on each side.
 const markerExtent = (24 + 2 * 3) / 24;
