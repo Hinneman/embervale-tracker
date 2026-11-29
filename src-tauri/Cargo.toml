@@ -1,6 +1,6 @@
 [package]
 name = "embervale-tracker"
-version = "0.1.4"
+version = "0.2.0"
 description = "Shows which Flame Shrines, Sanctums, Ancient Spires, Obelisks, Shroud Roots and Elixir Wells you are missing in Enshrouded"
 license = "Apache-2.0"
 edition = "2021"
