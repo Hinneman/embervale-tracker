@@ -7,16 +7,32 @@ import githubWhiteUrl from "./assets/github-white.svg";
 import { CharacterButton, CharacterList } from "./characters.tsx";
 import { Gauge } from "./gauge.tsx";
 import { isMuted, KindIcon } from "./icons.tsx";
-import { flameLocations, locations, shortName, type LocationKind, type MapLocation } from "./locations.ts";
+import {
+  achievementIcons,
+  achievementKinds,
+  achievementLabels,
+  achievementLocations,
+  flameLocations,
+  obeliskLocations,
+  rootLocations,
+  shortName,
+  spireLocations,
+  wellLocations,
+  type LocationKind,
+  type MapLocation,
+} from "./locations.ts";
 import { MapView } from "./map.tsx";
 import {
+  achievementRegions,
   announcement,
   completeRegionCount,
   errorMessage,
-  flameRegions,
   foundFlameCount,
   foundIds,
+  foundObeliskCount,
+  foundRootCount,
   foundSpireCount,
+  foundWellCount,
   listMode,
   loadSave,
   pickSaveFile,
@@ -28,8 +44,9 @@ import {
   shownLocations,
   showUnexplored,
   stateOf,
-  unexploredFlameCount,
+  unexploredCount,
   visibleKinds,
+  type AchievementProgress,
   type ListMode,
 } from "./state.ts";
 import { fit, flyTo } from "./viewport.ts";
@@ -58,9 +75,19 @@ const kindToggles: { kind: LocationKind; label: string }[] = [
     kind: "spire",
     label: "Spires",
   },
+  {
+    kind: "obelisk",
+    label: "Obelisks",
+  },
+  {
+    kind: "root",
+    label: "Roots",
+  },
+  {
+    kind: "well",
+    label: "Wells",
+  },
 ];
-
-const spireCount = locations.length - flameLocations.length;
 
 // "5 / 14" on screen. Screen readers say "5 of 14" instead of "5 slash 14".
 function Fraction({ part, total, spoken = `${part} of ${total}` }: { part: number; total: number; spoken?: string }) {
@@ -100,10 +127,43 @@ const regionPanelId = "region-panel";
 const showRegion = (region: string) =>
   flyTo(
     fit(
-      flameLocations.filter((location) => location.region === region),
+      achievementLocations.filter((location) => location.region === region),
       250,
     ),
   );
+
+// One icon per achievement of the region, always in colour. A complete achievement gets a check badge in its corner.
+// The counts are in the title and for screen readers.
+function AchievementMarks({ achievements, large = false }: { achievements: AchievementProgress[]; large?: boolean }) {
+  const iconSize = large ? "size-6" : "size-4.5";
+  const spoken = achievements.map(({ kind, found, total }) => `${achievementLabels[kind]} ${found === total ? "done" : `${found} of ${total}`}`).join(", ");
+
+  return (
+    <span class={`achievement-marks ${large ? "is-large" : ""}`}>
+      {/* A region without one of the achievements keeps its slot empty, so the icons line up from row to row. */}
+      {achievementKinds.map((kind) => {
+        const achievement = achievements.find((entry) => entry.kind === kind);
+        if (!achievement) {
+          return <span key={kind} class={iconSize} />;
+        }
+
+        const { found, total } = achievement;
+        return (
+          <span key={kind} class={`achievement-mark achievement-${kind}`} title={`${achievementLabels[kind]}: ${found} / ${total}`}>
+            <KindIcon kind={achievementIcons[kind]} class={iconSize} />
+            {found === total && (
+              <svg class="achievement-check" viewBox="0 0 12 12" aria-hidden="true">
+                <circle cx="6" cy="6" r="6" />
+                <path d="M3.2 6.2l1.9 1.9 3.7-4" />
+              </svg>
+            )}
+          </span>
+        );
+      })}
+      <span class="sr-only">{spoken}</span>
+    </span>
+  );
+}
 
 // Opens the region panel from the top bar's meter and puts focus on its heading.
 function openRegionPanel() {
@@ -111,7 +171,7 @@ function openRegionPanel() {
   document.getElementById("region-panel-toggle")?.focus();
 }
 
-// Every region's lit flames as a ring, over the map's top left corner. It stays open while the player uses the map,
+// Every region's achievement progress as a ring, over the map's top left corner. It stays open while the player uses the map,
 // and folds down to its heading. Picking a region shows it on the map. Without a save there is no progress to show.
 function RegionPanel() {
   if (foundIds.value === null) {
@@ -132,7 +192,11 @@ function RegionPanel() {
         >
           <span class="display text-[14px]">Regions</span>
           <span class="eyebrow tabular-nums">
-            <Fraction part={completeRegionCount.value} total={flameRegions.length} spoken={`${completeRegionCount.value} of ${flameRegions.length} done`} />
+            <Fraction
+              part={completeRegionCount.value}
+              total={achievementRegions.length}
+              spoken={`${completeRegionCount.value} of ${achievementRegions.length} done`}
+            />
           </span>
           <svg
             class={`size-4 transition-transform ${minimized ? "rotate-180" : ""}`}
@@ -150,13 +214,14 @@ function RegionPanel() {
         </button>
       </h2>
       <ul id={regionPanelId} class="grid border-t border-line p-1.5" hidden={minimized}>
-        {regionProgress.value.map(({ region, found, total }) => (
+        {regionProgress.value.map(({ region, found, total, achievements }) => (
           <li key={region}>
             <button class="region-row" onClick={() => showRegion(region)}>
               <Gauge found={found} total={total} size={24} />
               <span class="region-name">{region}</span>
+              <AchievementMarks achievements={achievements} large />
               <span class="eyebrow tabular-nums">
-                <Fraction part={found} total={total} spoken={`${found} of ${total} lit`} />
+                <Fraction part={found} total={total} spoken={`${found} of ${total} found`} />
               </span>
             </button>
           </li>
@@ -181,13 +246,16 @@ function TopBar() {
       <div class="flex flex-wrap items-center gap-x-6 gap-y-3">
         <div class="flex flex-wrap gap-x-6 gap-y-3">
           <Meter label={hasSave ? "Flames lit" : "Flames"} found={hasSave ? foundFlameCount.value : null} total={flameLocations.length} />
-          <Meter label={hasSave ? "Spires active" : "Spires"} found={hasSave ? foundSpireCount.value : null} total={spireCount} />
+          <Meter label={hasSave ? "Spires active" : "Spires"} found={hasSave ? foundSpireCount.value : null} total={spireLocations.length} />
+          <Meter label={hasSave ? "Obelisks read" : "Obelisks"} found={hasSave ? foundObeliskCount.value : null} total={obeliskLocations.length} />
+          <Meter label={hasSave ? "Roots destroyed" : "Shroud Roots"} found={hasSave ? foundRootCount.value : null} total={rootLocations.length} />
+          <Meter label={hasSave ? "Wells cleared" : "Elixir Wells"} found={hasSave ? foundWellCount.value : null} total={wellLocations.length} />
           {hasSave ? (
             <button class="meter meter-button" aria-controls={regionPanelId} aria-expanded={!regionPanelMinimized.value} onClick={openRegionPanel}>
-              <MeterContent label="Regions done" found={completeRegionCount.value} total={flameRegions.length} />
+              <MeterContent label="Regions done" found={completeRegionCount.value} total={achievementRegions.length} />
             </button>
           ) : (
-            <Meter label="Regions" found={null} total={flameRegions.length} />
+            <Meter label="Regions" found={null} total={achievementRegions.length} />
           )}
         </div>
         <div class="flex flex-wrap items-center gap-2">
@@ -289,9 +357,9 @@ function Filters() {
           </button>
         ))}
       </div>
-      {unexploredFlameCount.value > 0 && (
+      {unexploredCount.value > 0 && (
         <button class="switch-row" aria-pressed={showUnexplored.value} onClick={() => (showUnexplored.value = !showUnexplored.value)}>
-          {unexploredFlameCount.value === 1 ? "Show 1 flame" : `Show ${unexploredFlameCount.value} flames`} in unexplored areas
+          {unexploredCount.value === 1 ? "Show 1 location" : `Show ${unexploredCount.value} locations`} in unexplored areas
           <span class="switch" aria-hidden="true" />
         </button>
       )}
@@ -299,8 +367,8 @@ function Filters() {
   );
 }
 
-// The region's name with how many of its flames are lit: the same count as its ring on the map and in the region panel,
-// whatever the filters show. Without a save it shows how many rows it lists. A region with only a spire has no flames to count.
+// The region's name with how much of its achievements is done: the same count as its ring on the map and in the region panel,
+// whatever the filters show. Without a save it shows how many rows it lists. A region without achievements has nothing to count.
 function RegionHeading({ region, rowCount }: { region: string; rowCount: number }) {
   if (foundIds.value === null) {
     return (
@@ -320,8 +388,11 @@ function RegionHeading({ region, rowCount }: { region: string; rowCount: number 
       <span class="flex items-baseline justify-between gap-3">
         <span class="region-name">{region}</span>
         {progress && (
-          <span class="eyebrow tabular-nums">
-            <Fraction part={progress.found} total={progress.total} spoken={`${progress.found} of ${progress.total} flames lit`} />
+          <span class="flex items-center gap-3">
+            <AchievementMarks achievements={progress.achievements} />
+            <span class="eyebrow tabular-nums">
+              <Fraction part={progress.found} total={progress.total} spoken={`${progress.found} of ${progress.total} found`} />
+            </span>
           </span>
         )}
       </span>
@@ -346,7 +417,9 @@ function Sidebar() {
         )}
         {rows.length === 0 ? (
           <p class="px-4 py-6 text-sm leading-5 text-muted">
-            {showsMissing ? "Nothing missing here. Every flame is lit and every spire is active." : "Turn on Shrines, Sanctums or Spires to see locations."}
+            {showsMissing
+              ? "Nothing missing here. Every flame is lit, every spire is active, every obelisk is read, every root is destroyed and every well is cleared."
+              : "Turn on a type above to see locations."}
           </p>
         ) : (
           <div>

@@ -1,7 +1,23 @@
 import { batch, computed, signal } from "@preact/signals";
 
 import { fogImage as drawFogImage, exploredIds as findExploredIds } from "./fog.ts";
-import { flameLocations, locations, orderedLocations, regions, shortName, type LocationKind, type MapLocation } from "./locations.ts";
+import {
+  achievementKinds,
+  achievementLocations,
+  achievementOf,
+  flameLocations,
+  locations,
+  obeliskLocations,
+  orderedLocations,
+  regions,
+  rootLocations,
+  shortName,
+  spireLocations,
+  wellLocations,
+  type AchievementKind,
+  type LocationKind,
+  type MapLocation,
+} from "./locations.ts";
 import { readFog, readKnowledge } from "./save.ts";
 import { flyTo, toMapX, toMapY, view } from "./viewport.ts";
 
@@ -70,6 +86,9 @@ export const visibleKinds = signal<Record<LocationKind, boolean>>({
   shrine: true,
   sanctum: true,
   spire: true,
+  obelisk: true,
+  root: true,
+  well: true,
 });
 
 export function stateOf(location: MapLocation): LocationState {
@@ -78,20 +97,22 @@ export function stateOf(location: MapLocation): LocationState {
     return "unknown";
   }
 
-  return ids.has(location.knowledgeId) ? "found" : "missing";
+  return (location.foundWith ?? [location.knowledgeId]).every((id) => ids.has(id)) ? "found" : "missing";
 }
 
 // On by default, so a region never looks complete while one of its flames is still under fog.
-// Turned off, missing flames on unexplored ground stay hidden, like in the game's fog.
+// Turned off, missing flames, obelisks, roots and wells on unexplored ground stay hidden, like in the game's fog.
 export const showUnexplored = signal(true);
 
 const isExplored = (location: MapLocation) => exploredIds.value === null || exploredIds.value.has(location.knowledgeId);
 
-// Spires always show, so the player knows where to head, and so do the flames already lit.
+// Spires always show, so the player knows where to head, and so does everything already found.
 const isRevealed = (location: MapLocation) => showUnexplored.value || location.kind === "spire" || stateOf(location) === "found" || isExplored(location);
 
-// The missing flames on unexplored ground, which stay hidden while showUnexplored is off.
-export const unexploredFlameCount = computed(() => flameLocations.filter((location) => stateOf(location) === "missing" && !isExplored(location)).length);
+// The missing flames, obelisks, roots and wells on unexplored ground, which stay hidden while showUnexplored is off.
+export const unexploredCount = computed(
+  () => locations.filter((location) => location.kind !== "spire" && stateOf(location) === "missing" && !isExplored(location)).length,
+);
 
 export const isShown = (location: MapLocation) =>
   visibleKinds.value[location.kind] && (listMode.value === "all" || stateOf(location) !== "found") && isRevealed(location);
@@ -102,27 +123,48 @@ export const stepLocations = computed(() => shownLocations.value.filter((locatio
 
 export const foundFlameCount = computed(() => flameLocations.filter((location) => stateOf(location) === "found").length);
 
-export const foundSpireCount = computed(() => locations.filter((location) => location.kind === "spire" && stateOf(location) === "found").length);
+export const foundSpireCount = computed(() => spireLocations.filter((location) => stateOf(location) === "found").length);
+
+export const foundObeliskCount = computed(() => obeliskLocations.filter((location) => stateOf(location) === "found").length);
+
+export const foundRootCount = computed(() => rootLocations.filter((location) => stateOf(location) === "found").length);
+
+export const foundWellCount = computed(() => wellLocations.filter((location) => stateOf(location) === "found").length);
+
+export type AchievementProgress = {
+  kind: AchievementKind;
+  found: number;
+  total: number;
+};
 
 export type RegionProgress = {
   region: string;
   found: number;
   total: number;
+  // The region's achievements in a fixed order: flames, obelisks, roots. A region lists only those it has.
+  achievements: AchievementProgress[];
 };
 
-// The regions with flames. Low Meadows and Blackmire have only a spire, so they have no progress to show.
-export const flameRegions = regions.filter((region) => flameLocations.some((location) => location.region === region));
+// The regions with achievements. Low Meadows has only a spire, so it has no progress to show.
+export const achievementRegions = regions.filter((region) => achievementLocations.some((location) => location.region === region));
 
-// How many of each region's flames are lit. Spires do not count: the Spires meter covers them.
-// Flames under fog count too, so a region never looks complete while one is still hidden.
+const countFound = (group: readonly MapLocation[]) => group.filter((location) => stateOf(location) === "found").length;
+
+// How much of each region's achievements is done: every flame, obelisk and root they count. Spires count toward none.
+// Locations under fog count too, so a region never looks complete while one is still hidden.
 export const regionProgress = computed<RegionProgress[]>(() =>
-  flameRegions.map((region) => {
-    const flames = flameLocations.filter((location) => location.region === region);
+  achievementRegions.map((region) => {
+    const counted = achievementLocations.filter((location) => location.region === region);
+    const achievements = achievementKinds.flatMap((kind) => {
+      const group = counted.filter((location) => achievementOf(location) === kind);
+      return group.length ? [{ kind, found: countFound(group), total: group.length }] : [];
+    });
 
     return {
       region,
-      found: flames.filter((location) => stateOf(location) === "found").length,
-      total: flames.length,
+      found: countFound(counted),
+      total: counted.length,
+      achievements,
     };
   }),
 );
@@ -180,7 +222,7 @@ export async function loadSaveBytes(read: () => Promise<Uint8Array>, quiet = fal
   try {
     const save = await read();
     const knowledgeIds = readKnowledge(save);
-    const ids = new Set(locations.map((location) => location.knowledgeId).filter((id) => knowledgeIds.has(id)));
+    const ids = new Set(locations.flatMap((location) => [location.knowledgeId, ...(location.foundWith ?? [])]).filter((id) => knowledgeIds.has(id)));
     const fog = readFog(save);
     const explored = fog ? findExploredIds(fog, locations) : null;
     const image = fog ? drawFogImage(fog) : null;
@@ -192,8 +234,10 @@ export async function loadSaveBytes(read: () => Promise<Uint8Array>, quiet = fal
       selectedLocation.value = null;
     });
 
-    const spireTotal = locations.length - flameLocations.length;
-    const summary = `${foundFlameCount.peek()} of ${flameLocations.length} flames lit, ${foundSpireCount.peek()} of ${spireTotal} spires active`;
+    const summary =
+      `${foundFlameCount.peek()} of ${flameLocations.length} flames lit, ${foundSpireCount.peek()} of ${spireLocations.length} spires active, ` +
+      `${foundObeliskCount.peek()} of ${obeliskLocations.length} obelisks read, ${foundRootCount.peek()} of ${rootLocations.length} Shroud Roots destroyed, ` +
+      `${foundWellCount.peek()} of ${wellLocations.length} Elixir Wells cleared`;
     if (!quiet || summary !== loadedSummary) {
       announcement.value = `Save loaded: ${summary}.`;
     }

@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { describe, expect, test } from "vitest";
 
-import { flameLocations, locations } from "./locations.ts";
+import { flameLocations, locations, obeliskLocations, rootLocations, wellLocations } from "./locations.ts";
 import { readCharacter, readFog, readKnowledge } from "./save.ts";
 
 const fixtures = new URL("fixtures/", import.meta.url);
@@ -16,6 +16,12 @@ const expectedFoundIds = [
 
 // The character in fixtures/character0.ksd has activated all 8 Ancient Spires.
 const expectedSpireIds = [44169957, 923286397, 1559870974, 2867992476, 3605729000, 3726514941, 3859989218, 3976707756];
+
+// The same character has read all 14 obelisks.
+const expectedObeliskIds = [
+  343762168, 531437319, 1719363254, 2009430414, 2257737777, 2471510329, 2682286872, 2905149278, 2954260254, 3404230100, 3500690794, 3560131783, 3800243906,
+  4021368923,
+];
 
 const foundIn = (knowledgeIds: Set<number>, targets: typeof locations) =>
   targets
@@ -35,6 +41,28 @@ describe("readKnowledge", () => {
     const spires = locations.filter((location) => location.kind === "spire");
 
     expect(foundIn(readKnowledge(save), spires)).toEqual(expectedSpireIds);
+  });
+
+  // The same character has destroyed all 78 Shroud Roots.
+  test("CharacterSaveRoots", async () => {
+    const save = await readFile(new URL("character0.ksd", fixtures));
+
+    expect(rootLocations).toHaveLength(78);
+    expect(foundIn(readKnowledge(save), rootLocations)).toHaveLength(78);
+  });
+
+  test("CharacterSaveObelisks", async () => {
+    const save = await readFile(new URL("character0.ksd", fixtures));
+
+    expect(foundIn(readKnowledge(save), obeliskLocations)).toEqual(expectedObeliskIds);
+  });
+
+  // The same character has visited all 19 Elixir Wells.
+  test("CharacterSaveWells", async () => {
+    const save = await readFile(new URL("character0.ksd", fixtures));
+
+    expect(wellLocations).toHaveLength(19);
+    expect(foundIn(readKnowledge(save), wellLocations)).toHaveLength(19);
   });
 
   test("NotASave", () => {

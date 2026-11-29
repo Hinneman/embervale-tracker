@@ -280,12 +280,18 @@ function RegionLabels() {
     <g>
       {regions.map((region) => {
         const regionGauge = progress?.get(region);
-        // The label sits in the middle of the region's flames. A region with only a spire puts it above the spire marker.
+        // The label sits in the middle of the region's flames. A region without flames puts it above its spire,
+        // or above its obelisk when it has no spire either. Its roots can stand far apart, so they do not place it.
         const flames = locationsOfRegion(region).filter(isFlame);
-        const regionLocations = flames.length ? flames : locationsOfRegion(region);
+        const regionLocations = [
+          flames,
+          ...(["spire", "obelisk"] as const).map((kind) => locationsOfRegion(region).filter((location) => location.kind === kind)),
+        ].find((group) => group.length)!;
         const centerEast = regionLocations.reduce((sum, location) => sum + location.east, 0) / regionLocations.length;
         const centerNorth = regionLocations.reduce((sum, location) => sum + location.north, 0) / regionLocations.length;
         const labelY = flames.length ? 4 : -markerSize;
+        // The ring sits below the label, or above it when the label sits on top of a marker.
+        const gaugeY = flames.length ? labelY + 15 : labelY - 20;
 
         return (
           <g key={region} transform={`translate(${toMapX(centerEast)} ${toMapY(centerNorth)})`}>
@@ -294,7 +300,7 @@ function RegionLabels() {
                 {region}
               </text>
               {regionGauge && (
-                <g transform={`translate(0 ${labelY + 15})`}>
+                <g transform={`translate(0 ${gaugeY})`}>
                   <GaugeRing class="region-gauge" found={regionGauge.found} total={regionGauge.total} radius={8.5} />
                 </g>
               )}
@@ -478,7 +484,7 @@ export function MapView() {
       <svg
         ref={svgRef}
         role="img"
-        aria-label="Flame shrines, sanctums and Ancient Spires on the Embervale map"
+        aria-label="Flame shrines, sanctums, Ancient Spires, obelisks, Shroud Roots and Elixir Wells on the Embervale map"
         viewBox={viewBox}
         class={`absolute inset-0 block h-full w-full touch-none select-none ${dragging ? "cursor-grabbing" : "cursor-grab"}`}
         onWheel={handleWheel}
