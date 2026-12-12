@@ -828,7 +828,7 @@ export const locations: readonly MapLocation[] = [
     altitude: 560,
   },
   {
-    region: "Ancient Lands",
+    region: "Cinder's Cradle",
     kind: "obelisk",
     number: 1,
     knowledgeId: 2257737777,
@@ -1404,7 +1404,7 @@ export const locations: readonly MapLocation[] = [
     altitude: 574,
   },
   {
-    region: "Ancient Lands",
+    region: "Cinder's Cradle",
     kind: "root",
     number: 1,
     knowledgeId: 3359334405,
@@ -1413,7 +1413,7 @@ export const locations: readonly MapLocation[] = [
     altitude: 892,
   },
   {
-    region: "Ancient Lands",
+    region: "Cinder's Cradle",
     kind: "root",
     number: 2,
     knowledgeId: 2279528879,
@@ -1422,7 +1422,7 @@ export const locations: readonly MapLocation[] = [
     altitude: 813,
   },
   {
-    region: "Ancient Lands",
+    region: "Cinder's Cradle",
     kind: "root",
     number: 3,
     knowledgeId: 1875427873,
@@ -1431,7 +1431,7 @@ export const locations: readonly MapLocation[] = [
     altitude: 1405,
   },
   {
-    region: "Ancient Lands",
+    region: "Cinder's Cradle",
     kind: "root",
     number: 4,
     knowledgeId: 3914995841,
@@ -1440,7 +1440,7 @@ export const locations: readonly MapLocation[] = [
     altitude: 743,
   },
   {
-    region: "Ancient Lands",
+    region: "Cinder's Cradle",
     kind: "root",
     number: 5,
     knowledgeId: 3677210929,
@@ -1449,7 +1449,7 @@ export const locations: readonly MapLocation[] = [
     altitude: 1593,
   },
   {
-    region: "Ancient Lands",
+    region: "Cinder's Cradle",
     kind: "root",
     number: 6,
     knowledgeId: 3637325669,
@@ -1458,7 +1458,7 @@ export const locations: readonly MapLocation[] = [
     altitude: 1424,
   },
   {
-    region: "Ancient Lands",
+    region: "Cinder's Cradle",
     kind: "root",
     number: 7,
     knowledgeId: 897438823,
@@ -1467,7 +1467,7 @@ export const locations: readonly MapLocation[] = [
     altitude: 1925,
   },
   {
-    region: "Ancient Lands",
+    region: "Cinder's Cradle",
     kind: "root",
     number: 8,
     knowledgeId: 954779135,
@@ -1476,7 +1476,7 @@ export const locations: readonly MapLocation[] = [
     altitude: 1792,
   },
   {
-    region: "Ancient Lands",
+    region: "Cinder's Cradle",
     kind: "root",
     number: 9,
     knowledgeId: 2000728332,
@@ -1485,7 +1485,7 @@ export const locations: readonly MapLocation[] = [
     altitude: 603,
   },
   {
-    region: "Ancient Lands",
+    region: "Cinder's Cradle",
     kind: "root",
     number: 10,
     knowledgeId: 38733529,
@@ -1494,7 +1494,7 @@ export const locations: readonly MapLocation[] = [
     altitude: 2058,
   },
   {
-    region: "Ancient Lands",
+    region: "Cinder's Cradle",
     kind: "root",
     number: 11,
     knowledgeId: 681348829,
@@ -1503,7 +1503,7 @@ export const locations: readonly MapLocation[] = [
     altitude: 946,
   },
   {
-    region: "Ancient Lands",
+    region: "Cinder's Cradle",
     kind: "root",
     number: 12,
     knowledgeId: 2067621117,
@@ -1569,7 +1569,7 @@ export const locations: readonly MapLocation[] = [
 ];
 
 // The order of the regions in the list. Low Meadows and Blackmire have a spire but no flames.
-// Ancient Lands, in the far north, has only an obelisk and Shroud Roots.
+// Cinder's Cradle, in the far north, has only an obelisk and Shroud Roots.
 export const regions = [
   "Springlands",
   "Low Meadows",
@@ -1579,7 +1579,7 @@ export const regions = [
   "Kindlewastes",
   "Albaneve Summits",
   "Veilwater Basin",
-  "Ancient Lands",
+  "Cinder's Cradle",
 ];
 
 export const isFlame = (location: MapLocation) => location.kind === "shrine" || location.kind === "sanctum";

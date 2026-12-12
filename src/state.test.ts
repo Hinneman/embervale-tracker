@@ -145,7 +145,7 @@ describe("region progress", () => {
 
     expect(shown).not.toContain("Low Meadows");
     expect(shown).toContain("Blackmire");
-    expect(shown).toContain("Ancient Lands");
+    expect(shown).toContain("Cinder's Cradle");
   });
 
   test("Blackmire counts its obelisk and roots, though the game has no achievement for them", () => {
@@ -155,8 +155,8 @@ describe("region progress", () => {
     ]);
   });
 
-  test("Ancient Lands has no flames, only its obelisk and roots", () => {
-    expect(progressOf("Ancient Lands")?.achievements.map(({ kind, total }) => [kind, total])).toEqual([
+  test("Cinder's Cradle has no flames, only its obelisk and roots", () => {
+    expect(progressOf("Cinder's Cradle")?.achievements.map(({ kind, total }) => [kind, total])).toEqual([
       ["obelisks", 1],
       ["roots", 12],
     ]);
