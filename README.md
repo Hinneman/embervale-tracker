@@ -1,8 +1,8 @@
 # Embervale Tracker
 
-See which Flame Shrines, Flame Sanctums, Ancient Spires, Ancient Obelisks, Shroud Roots and Elixir Wells you still have to find in Enshrouded.
+See which Flame Shrines, Flame Sanctums, Ancient Spires, Ancient Obelisks, Shroud Roots, Elixir Wells and building blocks you still have to find in Enshrouded.
 
-Embervale Tracker shows a map of Embervale with every Flame Shrine, Flame Sanctum, Ancient Spire, Ancient Obelisk, Shroud Root and Elixir Well. Load your save and it marks the ones you have found and the ones you are still missing, with your own fog of war on the map.
+Embervale Tracker shows a map of Embervale with every Flame Shrine, Flame Sanctum, Ancient Spire, Ancient Obelisk, Shroud Root and Elixir Well, and every building block you find at a fixed place. Load your save and it marks the ones you have found and the ones you are still missing, with your own fog of war on the map.
 
 ![Embervale Tracker with a save loaded: the list of locations per region on the left, the map of Embervale with every flame, spire, obelisk, root and well on the right, and each region's achievements in the Regions panel.](docs/screenshot.png)
 
@@ -19,6 +19,8 @@ They are tedious to complete because the in-game map shows visited and unvisited
 Other achievements ask you to read every Ancient Obelisk or destroy every Shroud Root in a region. Embervale Tracker marks the obelisks you have read and the roots you have destroyed too. Each root is listed under the region whose achievement counts it, even the few that stand just outside it.
 
 Elixir Wells give no achievement, but Embervale Tracker lists them too. Like the game's map, it shows a well as cleared once the Shroud Root at its bottom is destroyed.
+
+Building blocks give no achievement either. The game's journal lists them per region. Embervale Tracker shows the 34 that you unlock at a fixed place, mostly from a chest, and lists each under the same region as the journal. A block inside a Hollow Hall is shown at the hall's entrance. Blocks you unlock by gathering a material, such as Granite, have no place on the map, so they are not listed.
 
 ## Get started
 
@@ -56,11 +58,11 @@ The app only reads your save files. It never changes them. See also the [code si
    - **Browser:** click **Load save** and pick your save file, or drag the file onto the page.
 2. **See what you are missing.** The list on the left shows each region with how many locations you have found. Click **Missing** at the top to list only the ones you still have to find.
 
-   The **Regions** panel on the map shows each region's achievements: its flames, obelisks and Shroud Roots. The ring counts all three together, and an icon gets a check mark once that achievement is complete. A region is done when all its achievements are. Ancient Spires and Elixir Wells count toward no achievement, so they do not count here. Blackmire's obelisk and roots do count, although the game has no achievement for them.
+   The **Regions** panel on the map shows each region's achievements: its flames, obelisks and Shroud Roots. The ring counts all three together, and an icon gets a check mark once that achievement is complete. A region is done when all its achievements are. Ancient Spires, Elixir Wells and building blocks count toward no achievement, so they do not count here. Blackmire's obelisk and roots do count, although the game has no achievement for them.
 
 3. **Find the next one.** Click a location in the list or on the map, and the map zooms to it. In the box that opens, **Next missing** jumps to the next location you have not found yet.
 
-Flames, obelisks, roots and wells under the fog, on ground you have not explored yet, show on the map too. To keep the surprise, turn off **Show … locations in unexplored areas** at the top of the list.
+Flames, obelisks, roots, wells and building blocks under the fog, on ground you have not explored yet, show on the map too. To keep the surprise, turn off **Show … locations in unexplored areas** at the top of the list.
 
 To move around the map, drag it, and zoom with the mouse wheel or the **+** and **−** buttons.
 
@@ -96,8 +98,9 @@ The locations and region borders come from the game files, which [kfc-parser](ht
 kfc-parser unpack -g <Enshrouded folder> -o <output folder>
 ```
 
-- **Flame shrines, sanctums, Ancient Spires and Ancient Obelisks** (`src/locations.ts`): their positions and knowledge ids are in the world's `SceneResource`. A spire uses the first knowledge id that its fast travel marker unlocks. An obelisk uses the knowledge id of its `prop_ancient_obelisk_…` entry, which the game's `achievement_all_Obelisks_read_…` queries check. A Shroud Root uses the knowledge id of its `Loot_Node_Well_Core_Object_SkillPointPlant_…` entry. The game's `achievement_all_shroudRoots_destroyed_…` queries say which region each root counts for.
+- **Flame shrines, sanctums, Ancient Spires and Ancient Obelisks** (`src/locations.ts`): their positions and knowledge ids are on the entities placed in the world's `SceneEntityChunkResource/509feadb-…` chunks, which name their template in `TemplateResource` (older kfc-parser versions put them in the world's `SceneResource`). A spire uses the first knowledge id that its fast travel marker unlocks. An obelisk uses the knowledge id of its `prop_ancient_obelisk_…` entry, which the game's `achievement_all_Obelisks_read_…` queries check. A Shroud Root uses the knowledge id of its `Loot_Node_Well_Core_Object_SkillPointPlant_…` entry. The game's `achievement_all_shroudRoots_destroyed_…` queries say which region each root counts for.
 - **Elixir Wells** (`src/locations.ts`): a well stands where its `8kMapLabel_…_ElixirWell_…` entry is, and uses that entry's knowledge id. Its template's `completedStateQuery` names the Shroud Root, or roots, that complete it.
+- **Building blocks** (`src/locations.ts`): the game's building block journal is `itemSetCategories[0]` of `JournalRegistryResource/33701b26-…`, one item set per region with the blocks in slot order. A block's knowledge id is its item id, and the journal checks flag 1 of its value: the save also holds the id, without that flag, for a block the player has only seen. A block found at a fixed place is a `specialItems` entry of the world's `SceneRandomLootResource`, which names its item and the chest that holds it. A block inside a Hollow Hall stands at the hall's outdoor `Teleport_Platform_SavePoint_FallenCrypt_Gameplay` entrance. The names and places come from the [Enshrouded wiki](https://enshrouded.wiki.gg/wiki/Building_Materials), because the unpacked files hold no English text.
 - **Region borders** (`src/regions.ts`): generated from the world's biome map, a 1280 × 1280 grid with 8 m cells:
 
   ```sh

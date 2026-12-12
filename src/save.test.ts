@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { describe, expect, test } from "vitest";
 
-import { flameLocations, locations, obeliskLocations, rootLocations, wellLocations } from "./locations.ts";
+import { blockLocations, flameLocations, foundIdsIn, locations, obeliskLocations, rootLocations, wellLocations } from "./locations.ts";
 import { readCharacter, readFog, readKnowledge } from "./save.ts";
 
 const fixtures = new URL("fixtures/", import.meta.url);
@@ -23,7 +23,7 @@ const expectedObeliskIds = [
   4021368923,
 ];
 
-const foundIn = (knowledgeIds: Set<number>, targets: typeof locations) =>
+const foundIn = (knowledgeIds: ReadonlyMap<number, number> | ReadonlySet<number>, targets: typeof locations) =>
   targets
     .map((location) => location.knowledgeId)
     .filter((knowledgeId) => knowledgeIds.has(knowledgeId))
@@ -63,6 +63,21 @@ describe("readKnowledge", () => {
 
     expect(wellLocations).toHaveLength(19);
     expect(foundIn(readKnowledge(save), wellLocations)).toHaveLength(19);
+  });
+
+  // The same character has unlocked 18 of the building blocks with a place. It has seen the Polished Granite Block (value 4)
+  // without unlocking it, so that one is missing, while the Obsidian Block (value 5) is found.
+  test("CharacterSaveBlocks", async () => {
+    const save = await readFile(new URL("character0.ksd", fixtures));
+    const knowledge = readKnowledge(save);
+    const found = foundIdsIn(knowledge);
+    const blockId = (name: string) => blockLocations.find((location) => location.name === name)!.knowledgeId;
+
+    expect(blockLocations).toHaveLength(34);
+    expect(knowledge.get(blockId("Polished Granite Block"))).toBe(4);
+    expect(found.has(blockId("Polished Granite Block"))).toBe(false);
+    expect(found.has(blockId("Obsidian Block"))).toBe(true);
+    expect(foundIn(found, blockLocations)).toHaveLength(18);
   });
 
   test("NotASave", () => {

@@ -4,6 +4,10 @@ import obeliskMutedIconUrl from "./assets/ancient-obelisk-muted.png";
 import obeliskIconUrl from "./assets/ancient-obelisk.png";
 import spireMarkerUrl from "./assets/ancient-spire-marker.png";
 import spireIconUrl from "./assets/ancient-spire.png";
+import blockMarkerUrl from "./assets/building-block-marker.png";
+import blockMutedMarkerUrl from "./assets/building-block-muted-marker.png";
+import blockMutedIconUrl from "./assets/building-block-muted.png";
+import blockIconUrl from "./assets/building-block.png";
 import wellMarkerUrl from "./assets/elixir-well-marker.png";
 import wellMutedMarkerUrl from "./assets/elixir-well-muted-marker.png";
 import wellMutedIconUrl from "./assets/elixir-well-muted.png";
@@ -20,6 +24,7 @@ import type { LocationKind } from "./locations.ts";
 
 // The game's map marker icons. A lit flame, a read obelisk, a destroyed root and a cleared well use the game's grey variant. A spire always keeps its colour,
 // because it is a landmark that shows where the flames are, not something to find.
+// The game marks no building blocks on its map, so their cube icon is our own, drawn in the same two variants.
 const icons: Record<LocationKind, { normal: string; muted: string }> = {
   shrine: { normal: flameIconUrl, muted: flameMutedIconUrl },
   sanctum: { normal: flameIconUrl, muted: flameMutedIconUrl },
@@ -27,6 +32,7 @@ const icons: Record<LocationKind, { normal: string; muted: string }> = {
   obelisk: { normal: obeliskIconUrl, muted: obeliskMutedIconUrl },
   root: { normal: rootIconUrl, muted: rootMutedIconUrl },
   well: { normal: wellIconUrl, muted: wellMutedIconUrl },
+  block: { normal: blockIconUrl, muted: blockMutedIconUrl },
 };
 
 // The same icons with their drop shadow baked in, for the map. An SVG filter shadow on each marker
@@ -38,6 +44,7 @@ const markers: Record<LocationKind, { normal: string; muted: string }> = {
   obelisk: { normal: obeliskMarkerUrl, muted: obeliskMutedMarkerUrl },
   root: { normal: rootMarkerUrl, muted: rootMutedMarkerUrl },
   well: { normal: wellMarkerUrl, muted: wellMutedMarkerUrl },
+  block: { normal: blockMarkerUrl, muted: blockMutedMarkerUrl },
 };
 
 const iconUrl = (kind: LocationKind, muted: boolean) => icons[kind][muted ? "muted" : "normal"];

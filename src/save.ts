@@ -35,7 +35,8 @@ function readBlocks(save: Uint8Array): Map<string, () => Uint8Array> {
 }
 
 // The player_knowledge payload is: u32 state, u32 count, count ids, count values.
-export function readKnowledge(save: Uint8Array): Set<number> {
+// Returns each knowledge id with its value. Most locations only need the id to be there; a building block also needs a flag in the value.
+export function readKnowledge(save: Uint8Array): ReadonlyMap<number, number> {
   const knowledge = readBlocks(save).get("player_knowledge");
   if (!knowledge) {
     throw new Error("This file holds no character knowledge. It can be a world save. Select characterN.ksd.");
@@ -48,7 +49,9 @@ export function readKnowledge(save: Uint8Array): Set<number> {
     throw new Error("The save is damaged: its knowledge block has an unexpected size.");
   }
 
-  return new Set(Array.from({ length: idCount }, (_, idIndex) => payloadView.getUint32(8 + 4 * idIndex, true)));
+  return new Map(
+    Array.from({ length: idCount }, (_, idIndex) => [payloadView.getUint32(8 + 4 * idIndex, true), payloadView.getUint32(8 + 4 * idCount + 4 * idIndex, true)]),
+  );
 }
 
 export type CharacterInfo = {

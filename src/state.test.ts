@@ -15,6 +15,9 @@ const kindlewastesMissingShrine = find("Kindlewastes", "shrine", 2);
 const kindlewastesObelisk = find("Kindlewastes", "obelisk", 1);
 const kindlewastesRoot = find("Kindlewastes", "root", 1);
 
+// Spires, wells and building blocks count toward no region achievement.
+const isCounted = (location: (typeof locations)[number]) => location.kind !== "spire" && location.kind !== "well" && location.kind !== "block";
+
 // A fog grid of 1280 by 1280 cells (8 m each, row 0 in the north) where only the cells under the given locations are explored.
 const fogWithExplored = (...explored: (typeof locations)[number][]): FogMap => {
   const size = 1280;
@@ -109,15 +112,15 @@ describe("Elixir Wells", () => {
     expect(stateOf(well)).toBe("found");
   });
 
-  test("wells count toward no region achievement", () => {
+  test("wells and building blocks count toward no region achievement", () => {
     expect(regionProgress.value.find((entry) => entry.region === "Kindlewastes")?.total).toBe(
-      locations.filter((location) => location.region === "Kindlewastes" && location.kind !== "spire" && location.kind !== "well").length,
+      locations.filter((location) => location.region === "Kindlewastes" && isCounted(location)).length,
     );
   });
 });
 
 describe("region progress", () => {
-  const kindlewastesCounted = locations.filter((location) => location.region === "Kindlewastes" && location.kind !== "spire" && location.kind !== "well");
+  const kindlewastesCounted = locations.filter((location) => location.region === "Kindlewastes" && isCounted(location));
   const kindlewastesFlames = kindlewastesCounted.filter((location) => location.kind === "shrine" || location.kind === "sanctum");
   const progressOf = (region: string) => regionProgress.value.find((entry) => entry.region === region);
 
