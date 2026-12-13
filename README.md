@@ -8,6 +8,8 @@ Embervale Tracker shows a map of Embervale with every Flame Shrine, Flame Sanctu
 
 Embervale Tracker is based on [enshrouded-flames-finder](https://github.com/quantumsheep/enshrouded-flames-finder) by quantumsheep, and is licensed under the same Apache License 2.0.
 
+*Unofficial fan project. Not affiliated with or endorsed by Keen Games. Enshrouded and its content are the property of Keen Games GmbH.*
+
 ## Why does this project exist?
 
 Some Steam achievements, such as Spark of the Veilwater Basin, ask you to find every Flame Shrine and Flame Sanctum in a region:
@@ -151,4 +153,4 @@ Privacy: this program will not transfer any information to other networked syste
 
 The source code is licensed under the [Apache License 2.0](LICENSE).
 
-Enshrouded and its assets, such as the map and the flame shrine, Ancient Spire, Ancient Obelisk, Shroud Root and Elixir Well icons, are the property of Keen Games. They are not covered by this license. This project is not affiliated with Keen Games.
+Enshrouded and its assets, such as the map and the flame shrine, Ancient Spire, Ancient Obelisk, Shroud Root and Elixir Well icons, are the property of Keen Games GmbH. They are not covered by this license. This project is not affiliated with or endorsed by Keen Games.
