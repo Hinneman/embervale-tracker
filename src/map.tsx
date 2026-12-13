@@ -399,6 +399,7 @@ function Popover() {
           {stateWords[state]}
         </span>
       </div>
+      {selected.place && <p class="-mt-1.5 text-sm leading-5">{selected.place}</p>}
       <p class="text-sm leading-5 text-muted tabular-nums">
         E {numberFormat.format(selected.east)} · N {numberFormat.format(selected.north)} · Alt {numberFormat.format(selected.altitude)} m
       </p>
@@ -484,7 +485,7 @@ export function MapView() {
       <svg
         ref={svgRef}
         role="img"
-        aria-label="Flame shrines, sanctums, Ancient Spires, obelisks, Shroud Roots and Elixir Wells on the Embervale map"
+        aria-label="Flame shrines, sanctums, Ancient Spires, obelisks, Shroud Roots, Elixir Wells and building blocks on the Embervale map"
         viewBox={viewBox}
         class={`absolute inset-0 block h-full w-full touch-none select-none ${dragging ? "cursor-grabbing" : "cursor-grab"}`}
         onWheel={handleWheel}

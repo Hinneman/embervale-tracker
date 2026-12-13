@@ -5,7 +5,9 @@ import {
   achievementKinds,
   achievementLocations,
   achievementOf,
+  blockLocations,
   flameLocations,
+  foundIdsIn,
   locations,
   obeliskLocations,
   orderedLocations,
@@ -89,6 +91,7 @@ export const visibleKinds = signal<Record<LocationKind, boolean>>({
   obelisk: true,
   root: true,
   well: true,
+  block: true,
 });
 
 export function stateOf(location: MapLocation): LocationState {
@@ -130,6 +133,8 @@ export const foundObeliskCount = computed(() => obeliskLocations.filter((locatio
 export const foundRootCount = computed(() => rootLocations.filter((location) => stateOf(location) === "found").length);
 
 export const foundWellCount = computed(() => wellLocations.filter((location) => stateOf(location) === "found").length);
+
+export const foundBlockCount = computed(() => blockLocations.filter((location) => stateOf(location) === "found").length);
 
 export type AchievementProgress = {
   kind: AchievementKind;
@@ -221,8 +226,7 @@ export async function loadSaveBytes(read: () => Promise<Uint8Array>, quiet = fal
 
   try {
     const save = await read();
-    const knowledgeIds = readKnowledge(save);
-    const ids = new Set(locations.flatMap((location) => [location.knowledgeId, ...(location.foundWith ?? [])]).filter((id) => knowledgeIds.has(id)));
+    const ids = foundIdsIn(readKnowledge(save));
     const fog = readFog(save);
     const explored = fog ? findExploredIds(fog, locations) : null;
     const image = fog ? drawFogImage(fog) : null;
@@ -237,7 +241,7 @@ export async function loadSaveBytes(read: () => Promise<Uint8Array>, quiet = fal
     const summary =
       `${foundFlameCount.peek()} of ${flameLocations.length} flames lit, ${foundSpireCount.peek()} of ${spireLocations.length} spires active, ` +
       `${foundObeliskCount.peek()} of ${obeliskLocations.length} obelisks read, ${foundRootCount.peek()} of ${rootLocations.length} Shroud Roots destroyed, ` +
-      `${foundWellCount.peek()} of ${wellLocations.length} Elixir Wells cleared`;
+      `${foundWellCount.peek()} of ${wellLocations.length} Elixir Wells cleared, ${foundBlockCount.peek()} of ${blockLocations.length} building blocks found`;
     if (!quiet || summary !== loadedSummary) {
       announcement.value = `Save loaded: ${summary}.`;
     }

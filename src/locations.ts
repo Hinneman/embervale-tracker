@@ -1,5 +1,5 @@
 // Also the order of the kinds within each region of the list: the spire first, as the region's landmark.
-export const kinds = ["spire", "shrine", "sanctum", "obelisk", "root", "well"] as const;
+export const kinds = ["spire", "shrine", "sanctum", "obelisk", "root", "well", "block"] as const;
 
 export type LocationKind = (typeof kinds)[number];
 
@@ -10,6 +10,9 @@ export type MapLocation = {
   readonly knowledgeId: number;
   // The knowledge ids that must all be set for the location to count as found. Without them, its own knowledge id.
   readonly foundWith?: readonly number[];
+  // A building block's own name, shown in place of its kind and number, and the place where it is found.
+  readonly name?: string;
+  readonly place?: string;
   readonly east: number;
   readonly north: number;
   readonly altitude: number;
@@ -25,6 +28,10 @@ export type MapLocation = {
 // An Elixir Well stands at the position of its map marker. Its knowledge id is set when the player first comes near it.
 // The game shows a well as completed once the Shroud Root at its bottom is destroyed, so it counts as found with that root.
 // The well in the Albaneve Summits numbered 3 has three roots, and is completed only when all three are destroyed.
+// A building block is one the player unlocks at a fixed place, mostly from a chest. Its knowledge id is the block's item id,
+// which the game's building block journal checks. Its value has flag 1 once the block is unlocked: the game also stores the id,
+// without that flag, for a block the player has only seen. Its region and number are its group and slot in that journal,
+// even where the chest stands in another region. Blocks the player unlocks by gathering a material have no place, so they are left out.
 export const locations: readonly MapLocation[] = [
   {
     region: "Springlands",
@@ -828,7 +835,7 @@ export const locations: readonly MapLocation[] = [
     altitude: 560,
   },
   {
-    region: "Ancient Lands",
+    region: "Cinder's Cradle",
     kind: "obelisk",
     number: 1,
     knowledgeId: 2257737777,
@@ -1404,7 +1411,7 @@ export const locations: readonly MapLocation[] = [
     altitude: 574,
   },
   {
-    region: "Ancient Lands",
+    region: "Cinder's Cradle",
     kind: "root",
     number: 1,
     knowledgeId: 3359334405,
@@ -1413,7 +1420,7 @@ export const locations: readonly MapLocation[] = [
     altitude: 892,
   },
   {
-    region: "Ancient Lands",
+    region: "Cinder's Cradle",
     kind: "root",
     number: 2,
     knowledgeId: 2279528879,
@@ -1422,7 +1429,7 @@ export const locations: readonly MapLocation[] = [
     altitude: 813,
   },
   {
-    region: "Ancient Lands",
+    region: "Cinder's Cradle",
     kind: "root",
     number: 3,
     knowledgeId: 1875427873,
@@ -1431,7 +1438,7 @@ export const locations: readonly MapLocation[] = [
     altitude: 1405,
   },
   {
-    region: "Ancient Lands",
+    region: "Cinder's Cradle",
     kind: "root",
     number: 4,
     knowledgeId: 3914995841,
@@ -1440,7 +1447,7 @@ export const locations: readonly MapLocation[] = [
     altitude: 743,
   },
   {
-    region: "Ancient Lands",
+    region: "Cinder's Cradle",
     kind: "root",
     number: 5,
     knowledgeId: 3677210929,
@@ -1449,7 +1456,7 @@ export const locations: readonly MapLocation[] = [
     altitude: 1593,
   },
   {
-    region: "Ancient Lands",
+    region: "Cinder's Cradle",
     kind: "root",
     number: 6,
     knowledgeId: 3637325669,
@@ -1458,7 +1465,7 @@ export const locations: readonly MapLocation[] = [
     altitude: 1424,
   },
   {
-    region: "Ancient Lands",
+    region: "Cinder's Cradle",
     kind: "root",
     number: 7,
     knowledgeId: 897438823,
@@ -1467,7 +1474,7 @@ export const locations: readonly MapLocation[] = [
     altitude: 1925,
   },
   {
-    region: "Ancient Lands",
+    region: "Cinder's Cradle",
     kind: "root",
     number: 8,
     knowledgeId: 954779135,
@@ -1476,7 +1483,7 @@ export const locations: readonly MapLocation[] = [
     altitude: 1792,
   },
   {
-    region: "Ancient Lands",
+    region: "Cinder's Cradle",
     kind: "root",
     number: 9,
     knowledgeId: 2000728332,
@@ -1485,7 +1492,7 @@ export const locations: readonly MapLocation[] = [
     altitude: 603,
   },
   {
-    region: "Ancient Lands",
+    region: "Cinder's Cradle",
     kind: "root",
     number: 10,
     knowledgeId: 38733529,
@@ -1494,7 +1501,7 @@ export const locations: readonly MapLocation[] = [
     altitude: 2058,
   },
   {
-    region: "Ancient Lands",
+    region: "Cinder's Cradle",
     kind: "root",
     number: 11,
     knowledgeId: 681348829,
@@ -1503,7 +1510,7 @@ export const locations: readonly MapLocation[] = [
     altitude: 946,
   },
   {
-    region: "Ancient Lands",
+    region: "Cinder's Cradle",
     kind: "root",
     number: 12,
     knowledgeId: 2067621117,
@@ -1566,10 +1573,378 @@ export const locations: readonly MapLocation[] = [
   { region: "Veilwater Basin", kind: "well", number: 1, knowledgeId: 3389686276, foundWith: [3426509140], east: 3602, north: 6589, altitude: 631 },
   { region: "Veilwater Basin", kind: "well", number: 2, knowledgeId: 3864811331, foundWith: [2836750199], east: 5697, north: 5410, altitude: 746 },
   { region: "Veilwater Basin", kind: "well", number: 3, knowledgeId: 4281056519, foundWith: [2226654965], east: 4698, north: 5992, altitude: 746 },
+  {
+    region: "Springlands",
+    kind: "block",
+    number: 13,
+    knowledgeId: 1176719610,
+    name: "Bone Block",
+    place: "Hidden Tomb",
+    east: 3477,
+    north: 2185,
+    altitude: 848,
+  },
+  {
+    region: "Springlands",
+    kind: "block",
+    number: 14,
+    knowledgeId: 3337807364,
+    name: "Roughly Cut Stone Block",
+    place: "Netherton",
+    east: 4528,
+    north: 2227,
+    altitude: 740,
+  },
+  // The blocks inside a Hollow Hall stand at its entrance: the teleport platform outside. The halls themselves lie off the map.
+  {
+    region: "Springlands",
+    kind: "block",
+    number: 15,
+    knowledgeId: 2041116756,
+    name: "Hollow Halls Block",
+    place: "Springlands Hollow Halls",
+    east: 2770,
+    north: 1379,
+    altitude: 978,
+  },
+  {
+    region: "Revelwood",
+    kind: "block",
+    number: 10,
+    knowledgeId: 3721356294,
+    name: "Red Marble Block",
+    place: "Revelwood Hollow Halls",
+    east: 2728,
+    north: 3929,
+    altitude: 956,
+  },
+  {
+    region: "Nomad Highlands",
+    kind: "block",
+    number: 10,
+    knowledgeId: 3877300758,
+    name: "Ectoplasm Block",
+    place: "Nomad Highlands Hollow Halls",
+    east: 5938,
+    north: 4395,
+    altitude: 910,
+  },
+  {
+    region: "Albaneve Summits",
+    kind: "block",
+    number: 8,
+    knowledgeId: 2848160320,
+    name: "Midnight Tomb Block",
+    place: "Albaneve Summits Hollow Halls",
+    east: 7497,
+    north: 6976,
+    altitude: 1365,
+  },
+  {
+    region: "Revelwood",
+    kind: "block",
+    number: 6,
+    knowledgeId: 2871749713,
+    name: "Half-Timbered Block",
+    place: "Diadwyn",
+    east: 3565,
+    north: 3583,
+    altitude: 883,
+  },
+  {
+    region: "Revelwood",
+    kind: "block",
+    number: 7,
+    knowledgeId: 1956408861,
+    name: "Citywall Block",
+    place: "Fawnsong Frontier",
+    east: 4686,
+    north: 3491,
+    altitude: 813,
+  },
+  {
+    region: "Revelwood",
+    kind: "block",
+    number: 8,
+    knowledgeId: 1406367026,
+    name: "Weathered Stone Block",
+    place: "Bramblespine Boneyard",
+    east: 4143,
+    north: 3799,
+    altitude: 775,
+  },
+  {
+    region: "Revelwood",
+    kind: "block",
+    number: 9,
+    knowledgeId: 627477408,
+    name: "Brick-Timbered Block",
+    place: "Fort Kelvin",
+    east: 4408,
+    north: 2806,
+    altitude: 765,
+  },
+  {
+    region: "Revelwood",
+    kind: "block",
+    number: 11,
+    knowledgeId: 3380780330,
+    name: "Temple Stones",
+    place: "Vukah Treetop Settlement",
+    east: 2507,
+    north: 5645,
+    altitude: 780,
+  },
+  {
+    region: "Revelwood",
+    kind: "block",
+    number: 12,
+    knowledgeId: 2762553617,
+    name: "Plaited Block",
+    place: "Abandoned Vukah Village",
+    east: 2776,
+    north: 5227,
+    altitude: 725,
+  },
+  {
+    region: "Revelwood",
+    kind: "block",
+    number: 13,
+    knowledgeId: 641139736,
+    name: "Ornate Wood Block",
+    place: "Glennwood's End",
+    east: 3575,
+    north: 4396,
+    altitude: 974,
+  },
+  {
+    region: "Nomad Highlands",
+    kind: "block",
+    number: 5,
+    knowledgeId: 2365603799,
+    name: "Limestone Block",
+    place: "Surat's Rest",
+    east: 5975,
+    north: 1291,
+    altitude: 777,
+  },
+  {
+    region: "Nomad Highlands",
+    kind: "block",
+    number: 6,
+    knowledgeId: 1506458989,
+    name: "Castle Wall Stone Block",
+    place: "Mining Rift",
+    east: 5745,
+    north: 3918,
+    altitude: 857,
+  },
+  {
+    region: "Nomad Highlands",
+    kind: "block",
+    number: 7,
+    knowledgeId: 3312174805,
+    name: "Regular Stone Block",
+    place: "Ruined Bridge",
+    east: 6714,
+    north: 2714,
+    altitude: 827,
+  },
+  {
+    region: "Nomad Highlands",
+    kind: "block",
+    number: 8,
+    knowledgeId: 3627519922,
+    name: "Fancy Stone Block",
+    place: "Raven's Keep",
+    east: 5563,
+    north: 2208,
+    altitude: 846,
+  },
+  {
+    region: "Nomad Highlands",
+    kind: "block",
+    number: 9,
+    knowledgeId: 3379333313,
+    name: "Mixed Sandstone Block",
+    place: "Scavenger Outpost",
+    east: 6708,
+    north: 3531,
+    altitude: 868,
+  },
+  {
+    region: "Kindlewastes",
+    kind: "block",
+    number: 7,
+    knowledgeId: 310129061,
+    name: "Well Block",
+    place: "Kindlewastes Elixir Well",
+    east: 8543,
+    north: 3223,
+    altitude: 765,
+  },
+  {
+    region: "Kindlewastes",
+    kind: "block",
+    number: 8,
+    knowledgeId: 2875012578,
+    name: "Desert Temple Block",
+    place: "Sun Temple",
+    east: 6435,
+    north: 1484,
+    altitude: 859,
+  },
+  {
+    region: "Kindlewastes",
+    kind: "block",
+    number: 9,
+    knowledgeId: 3178080467,
+    name: "Desert City Wall",
+    place: "Far Away Fray Tavern",
+    east: 7683,
+    north: 3136,
+    altitude: 816,
+  },
+  // Not in a chest: the boss at Ocean's Heart drops it.
+  {
+    region: "Kindlewastes",
+    kind: "block",
+    number: 10,
+    knowledgeId: 582832101,
+    name: "Highly Polished Stone Block",
+    place: "Ocean's Heart",
+    east: 8986,
+    north: 3399,
+    altitude: 1005,
+  },
+  {
+    region: "Kindlewastes",
+    kind: "block",
+    number: 11,
+    knowledgeId: 3899129081,
+    name: "Desert Shingle Roof Block",
+    place: "Sapphire Strand",
+    east: 7616,
+    north: 2168,
+    altitude: 772,
+  },
+  {
+    region: "Albaneve Summits",
+    kind: "block",
+    number: 5,
+    knowledgeId: 3950526602,
+    name: "Polished Granite Block",
+    place: "Gateway Outpost Bora",
+    east: 7410,
+    north: 5949,
+    altitude: 1608,
+  },
+  {
+    region: "Albaneve Summits",
+    kind: "block",
+    number: 6,
+    knowledgeId: 1010285014,
+    name: "Obsidian Block",
+    place: "Forge of Obsidia",
+    east: 8012,
+    north: 5685,
+    altitude: 1522,
+  },
+  {
+    region: "Albaneve Summits",
+    kind: "block",
+    number: 7,
+    knowledgeId: 688801496,
+    name: "Starlight Block",
+    place: "Night Sanctum",
+    east: 8129,
+    north: 4716,
+    altitude: 1032,
+  },
+  {
+    region: "Veilwater Basin",
+    kind: "block",
+    number: 5,
+    knowledgeId: 4234622287,
+    name: "Shell Limestone Shingles",
+    place: "Dewdrop Farm",
+    east: 5245,
+    north: 6080,
+    altitude: 823,
+  },
+  // The reward of the quest "Finding Gold Coins".
+  { region: "Veilwater Basin", kind: "block", number: 6, knowledgeId: 228876949, name: "Drak Temple Roof Block", east: 5033, north: 5318, altitude: 780 },
+  {
+    region: "Veilwater Basin",
+    kind: "block",
+    number: 7,
+    knowledgeId: 3952140415,
+    name: "Red Carpet Block",
+    place: "Stillwater Bay",
+    east: 3106,
+    north: 6877,
+    altitude: 624,
+  },
+  {
+    region: "Veilwater Basin",
+    kind: "block",
+    number: 10,
+    knowledgeId: 755945588,
+    name: "Drak Temple Block",
+    place: "Drak'Dal Temple",
+    east: 5309,
+    north: 5225,
+    altitude: 815,
+  },
+  {
+    region: "Cinder's Cradle",
+    kind: "block",
+    number: 4,
+    knowledgeId: 2130648477,
+    name: "Ancient Beacon Block",
+    place: "Island Ruin",
+    east: 7334,
+    north: 9231,
+    altitude: 1754,
+  },
+  {
+    region: "Cinder's Cradle",
+    kind: "block",
+    number: 5,
+    knowledgeId: 2067027342,
+    name: "Ancient Gold Block",
+    place: "The Ancient Citadel",
+    east: 6667,
+    north: 8703,
+    altitude: 2077,
+  },
+  {
+    region: "Cinder's Cradle",
+    kind: "block",
+    number: 6,
+    knowledgeId: 57557573,
+    name: "Ancient Circles Block",
+    place: "Celestium Mining Site",
+    east: 6920,
+    north: 8137,
+    altitude: 911,
+  },
+  // The journal lists it under Cinder's Cradle, but its chest stands in the tall trees of Revelwood.
+  {
+    region: "Cinder's Cradle",
+    kind: "block",
+    number: 7,
+    knowledgeId: 168200942,
+    name: "Weathered Ancient Stone Block",
+    place: "Lost Ancient Temple",
+    east: 3045,
+    north: 4700,
+    altitude: 904,
+  },
 ];
 
 // The order of the regions in the list. Low Meadows and Blackmire have a spire but no flames.
-// Ancient Lands, in the far north, has only an obelisk and Shroud Roots.
+// Cinder's Cradle, in the far north, has only an obelisk and Shroud Roots.
 export const regions = [
   "Springlands",
   "Low Meadows",
@@ -1579,7 +1954,7 @@ export const regions = [
   "Kindlewastes",
   "Albaneve Summits",
   "Veilwater Basin",
-  "Ancient Lands",
+  "Cinder's Cradle",
 ];
 
 export const isFlame = (location: MapLocation) => location.kind === "shrine" || location.kind === "sanctum";
@@ -1593,6 +1968,24 @@ export const obeliskLocations = locations.filter((location) => location.kind ===
 export const rootLocations = locations.filter((location) => location.kind === "root");
 
 export const wellLocations = locations.filter((location) => location.kind === "well");
+
+export const blockLocations = locations.filter((location) => location.kind === "block");
+
+// Flag 1 of a building block's knowledge value: the block is unlocked. Without it the player has only seen the block.
+const unlockedFlag = 1;
+
+// The knowledge ids of a save that count for the locations: every id a location needs, and for a building block only when it is unlocked.
+export function foundIdsIn(knowledge: ReadonlyMap<number, number>): Set<number> {
+  return new Set(
+    locations.flatMap((location) =>
+      location.kind === "block"
+        ? (knowledge.get(location.knowledgeId) ?? 0) & unlockedFlag
+          ? [location.knowledgeId]
+          : []
+        : [location.knowledgeId, ...(location.foundWith ?? [])].filter((id) => knowledge.has(id)),
+    ),
+  );
+}
 
 // Each region has up to three achievements: light all its flames, read all its obelisks, destroy all its Shroud Roots.
 export const achievementKinds = ["flames", "obelisks", "roots"] as const;
@@ -1612,11 +2005,11 @@ export const achievementLabels: Record<AchievementKind, string> = {
   roots: "Shroud Roots",
 };
 
-// The achievement a location counts toward. Spires and Elixir Wells count toward none.
+// The achievement a location counts toward. Spires, Elixir Wells and building blocks count toward none.
 // The game has no achievement for the obelisk and the roots in Blackmire. They count here anyway,
 // so Blackmire shows in the region progress like the other regions.
 export function achievementOf(location: MapLocation): AchievementKind | null {
-  if (location.kind === "spire" || location.kind === "well") {
+  if (location.kind === "spire" || location.kind === "well" || location.kind === "block") {
     return null;
   }
 
@@ -1639,8 +2032,9 @@ export const kindLabels: Record<LocationKind, string> = {
   obelisk: "Obelisk",
   root: "Shroud Root",
   well: "Elixir Well",
+  block: "Building Block",
 };
 
-// Each region has one spire, so a spire has no number in its name.
+// Each region has one spire, so a spire has no number in its name. A building block goes by its own name.
 export const shortName = (location: MapLocation) =>
-  location.kind === "spire" ? kindLabels.spire : `${kindLabels[location.kind]} ${String(location.number).padStart(2, "0")}`;
+  location.name ?? (location.kind === "spire" ? kindLabels.spire : `${kindLabels[location.kind]} ${String(location.number).padStart(2, "0")}`);

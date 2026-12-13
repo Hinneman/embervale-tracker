@@ -12,6 +12,7 @@ import {
   achievementKinds,
   achievementLabels,
   achievementLocations,
+  blockLocations,
   flameLocations,
   obeliskLocations,
   rootLocations,
@@ -27,6 +28,7 @@ import {
   announcement,
   completeRegionCount,
   errorMessage,
+  foundBlockCount,
   foundFlameCount,
   foundIds,
   foundObeliskCount,
@@ -86,6 +88,10 @@ const kindToggles: { kind: LocationKind; label: string }[] = [
   {
     kind: "well",
     label: "Wells",
+  },
+  {
+    kind: "block",
+    label: "Blocks",
   },
 ];
 
@@ -250,6 +256,7 @@ function TopBar() {
           <Meter label={hasSave ? "Obelisks read" : "Obelisks"} found={hasSave ? foundObeliskCount.value : null} total={obeliskLocations.length} />
           <Meter label={hasSave ? "Roots destroyed" : "Shroud Roots"} found={hasSave ? foundRootCount.value : null} total={rootLocations.length} />
           <Meter label={hasSave ? "Wells cleared" : "Elixir Wells"} found={hasSave ? foundWellCount.value : null} total={wellLocations.length} />
+          <Meter label={hasSave ? "Blocks found" : "Building Blocks"} found={hasSave ? foundBlockCount.value : null} total={blockLocations.length} />
           {hasSave ? (
             <button class="meter meter-button" aria-controls={regionPanelId} aria-expanded={!regionPanelMinimized.value} onClick={openRegionPanel}>
               <MeterContent label="Regions done" found={completeRegionCount.value} total={achievementRegions.length} />
@@ -418,7 +425,7 @@ function Sidebar() {
         {rows.length === 0 ? (
           <p class="px-4 py-6 text-sm leading-5 text-muted">
             {showsMissing
-              ? "Nothing missing here. Every flame is lit, every spire is active, every obelisk is read, every root is destroyed and every well is cleared."
+              ? "Nothing missing here. Every flame is lit, every spire is active, every obelisk is read, every root is destroyed, every well is cleared and every building block is found."
               : "Turn on a type above to see locations."}
           </p>
         ) : (
