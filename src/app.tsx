@@ -15,6 +15,7 @@ import {
   blockLocations,
   flameLocations,
   obeliskLocations,
+  regions,
   rootLocations,
   shortName,
   spireLocations,
@@ -23,6 +24,8 @@ import {
   type MapLocation,
 } from "./locations.ts";
 import { MapView } from "./map.tsx";
+import type { Place } from "./places.ts";
+import { placeTypeLabels } from "./search.ts";
 import {
   achievementRegions,
   announcement,
@@ -35,15 +38,20 @@ import {
   foundRootCount,
   foundSpireCount,
   foundWellCount,
+  isSearching,
   listMode,
   loadSave,
   pickSaveFile,
   regionPanelMinimized,
   regionProgress,
+  searchQuery,
   selectedLocation,
+  selectedPlace,
   selectLocation,
+  selectPlace,
   setRegionPanelMinimized,
   shownLocations,
+  shownPlaces,
   showUnexplored,
   stateOf,
   unexploredCount,
@@ -336,33 +344,121 @@ function LocationRow({ location }: { location: MapLocation }) {
   );
 }
 
+// A named place in the search results, with the same pin as on the map. A hint says what it is a hint of in the popover.
+function PlaceRow({ place }: { place: Place }) {
+  return (
+    <li>
+      <button class="location-row" aria-current={selectedPlace.value === place} onClick={() => selectPlace(place, true)}>
+        <svg class={`place-icon place-${place.type}`} viewBox="-10 -27 20 28" aria-hidden="true">
+          <path class="pin" d="M0 0C-2.5-5.5-9-10.5-9-17a9 9 0 0 1 18 0c0 6.5-6.5 11.5-9 17z" />
+          <circle class="pin-dot" cy={-17} r={3.5} />
+        </svg>
+        <span>{place.name}</span>
+        <span class="eyebrow">{placeTypeLabels[place.type]}</span>
+      </button>
+    </li>
+  );
+}
+
+const searchInputId = "location-search";
+
+// "/" puts the cursor in the search field from anywhere outside a text field, like on many sites.
+function useSearchShortcut() {
+  useEffect(() => {
+    const controller = new AbortController();
+
+    window.addEventListener(
+      "keydown",
+      (event) => {
+        const target = event.target as HTMLElement;
+        if (event.key === "/" && !event.ctrlKey && !event.metaKey && !event.altKey && !target.closest("input, textarea, [contenteditable]")) {
+          event.preventDefault();
+          document.getElementById(searchInputId)?.focus();
+        }
+      },
+      { signal: controller.signal },
+    );
+
+    return () => controller.abort();
+  }, []);
+}
+
+function Search() {
+  useSearchShortcut();
+  const searching = isSearching.value;
+  const locationCount = shownLocations.value.length;
+  const placeCount = shownPlaces.value.length;
+
+  return (
+    <div class="grid gap-1.5">
+      <div class="search-field">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+          <circle cx="7" cy="7" r="4.5" />
+          <path d="M10.5 10.5L14 14" />
+        </svg>
+        <input
+          id={searchInputId}
+          type="search"
+          placeholder="Search locations and places"
+          aria-label="Search locations and places by name, type, region, quest or lore"
+          aria-describedby={searching ? "location-search-count" : undefined}
+          autocomplete="off"
+          spellcheck={false}
+          value={searchQuery.value}
+          onInput={(event) => (searchQuery.value = event.currentTarget.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Escape" && searchQuery.value) {
+              event.preventDefault();
+              searchQuery.value = "";
+            }
+          }}
+        />
+        <kbd aria-hidden="true" hidden={searching}>
+          /
+        </kbd>
+      </div>
+      {searching && (
+        <p id="location-search-count" class="eyebrow px-0.5" aria-live="polite">
+          {locationCount === 1 ? "1 location" : `${locationCount} locations`} · {placeCount === 1 ? "1 place" : `${placeCount} places`}
+        </p>
+      )}
+    </div>
+  );
+}
+
 function Filters() {
+  // A search looks through every type, so the filters step back while it is on.
+  const searching = isSearching.value;
+
   return (
     <div class="grid gap-2.5 border-b border-line p-3.5">
-      <div class="segmented" role="group" aria-label="Show">
-        {listModes.map(({ value, label }) => (
-          <button key={value} aria-pressed={listMode.value === value} onClick={() => (listMode.value = value)}>
-            {label}
-          </button>
-        ))}
-      </div>
-      <div class="grid grid-cols-3 gap-1.5" role="group" aria-label="Types">
-        {kindToggles.map(({ kind, label }) => (
-          <button
-            key={kind}
-            class="toggle"
-            aria-pressed={visibleKinds.value[kind]}
-            onClick={() =>
-              (visibleKinds.value = {
-                ...visibleKinds.value,
-                [kind]: !visibleKinds.value[kind],
-              })
-            }
-          >
-            <KindIcon kind={kind} class="size-4" />
-            {label}
-          </button>
-        ))}
+      <Search />
+      <div class={`grid gap-2.5 transition-opacity ${searching ? "opacity-45" : ""}`}>
+        <div class="segmented" role="group" aria-label="Show">
+          {listModes.map(({ value, label }) => (
+            <button key={value} aria-pressed={listMode.value === value} onClick={() => (listMode.value = value)}>
+              {label}
+            </button>
+          ))}
+        </div>
+        <div class="grid grid-cols-3 gap-1.5" role="group" aria-label="Types">
+          {kindToggles.map(({ kind, label }) => (
+            <button
+              key={kind}
+              class="toggle"
+              aria-pressed={visibleKinds.value[kind]}
+              onClick={() =>
+                (visibleKinds.value = {
+                  ...visibleKinds.value,
+                  [kind]: !visibleKinds.value[kind],
+                })
+              }
+            >
+              <KindIcon kind={kind} class="size-4" />
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
       {unexploredCount.value > 0 && (
         <button class="switch-row" aria-pressed={showUnexplored.value} onClick={() => (showUnexplored.value = !showUnexplored.value)}>
@@ -408,8 +504,20 @@ function RegionHeading({ region, rowCount }: { region: string; rowCount: number 
   );
 }
 
+// The locations and the places of the search, grouped by region in the regions' order. Each region lists its places first.
+function regionGroups(rows: readonly MapLocation[], placeRows: readonly Place[]) {
+  return regions
+    .map((region) => ({
+      region,
+      places: placeRows.filter((place) => place.region === region),
+      locations: rows.filter((location) => location.region === region),
+    }))
+    .filter((group) => group.places.length || group.locations.length);
+}
+
 function Sidebar() {
   const rows = shownLocations.value;
+  const placeRows = shownPlaces.value;
   const showsMissing = listMode.value === "missing" && foundIds.value !== null;
 
   return (
@@ -422,19 +530,24 @@ function Sidebar() {
             {errorMessage}
           </p>
         )}
-        {rows.length === 0 ? (
+        {rows.length === 0 && placeRows.length === 0 ? (
           <p class="px-4 py-6 text-sm leading-5 text-muted">
-            {showsMissing
-              ? "Nothing missing here. Every flame is lit, every spire is active, every obelisk is read, every root is destroyed, every well is cleared and every building block is found."
-              : "Turn on a type above to see locations."}
+            {isSearching.value
+              ? `Nothing matches “${searchQuery.value.trim()}”.${unexploredCount.value > 0 && !showUnexplored.value ? " Some locations in unexplored areas are hidden." : ""}`
+              : showsMissing
+                ? "Nothing missing here. Every flame is lit, every spire is active, every obelisk is read, every root is destroyed, every well is cleared and every building block is found."
+                : "Turn on a type above to see locations."}
           </p>
         ) : (
           <div>
-            {[...Map.groupBy(rows, (location) => location.region)].map(([region, regionRows]) => (
+            {regionGroups(rows, placeRows).map(({ region, places, locations }) => (
               <section key={region} aria-label={region}>
-                <RegionHeading region={region} rowCount={regionRows.length} />
+                <RegionHeading region={region} rowCount={places.length + locations.length} />
                 <ul class="grid">
-                  {regionRows.map((location) => (
+                  {places.map((place) => (
+                    <PlaceRow key={`${place.name} ${place.east} ${place.north}`} place={place} />
+                  ))}
+                  {locations.map((location) => (
                     <LocationRow key={location.knowledgeId} location={location} />
                   ))}
                 </ul>
