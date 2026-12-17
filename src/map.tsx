@@ -6,8 +6,25 @@ import mapImageUrl from "./assets/map.webp";
 import { GaugeRing } from "./gauge.tsx";
 import { isMuted, KindShape } from "./icons.tsx";
 import { isFlame, locations, locationsOfRegion, regions, shortName, type MapLocation } from "./locations.ts";
+import { locationMentions, places, type Mention, type Place } from "./places.ts";
 import { regionBorders } from "./regions.ts";
-import { fogImage, foundIds, isShown, regionProgress, selectedLocation, selectLocation, stateOf, stepBy, stepLocations } from "./state.ts";
+import { placeTypeLabels } from "./search.ts";
+import {
+  fogImage,
+  foundIds,
+  isDimmed,
+  isShown,
+  regionProgress,
+  selectedLocation,
+  selectedPlace,
+  selectLocation,
+  selectPlace,
+  shownPlaces,
+  stateOf,
+  stepBy,
+  stepLocations,
+  type LocationState,
+} from "./state.ts";
 import {
   clampWidth,
   flyTo,
@@ -29,8 +46,12 @@ import {
   type View,
 } from "./viewport.ts";
 
+// A hovered location, or a named place with its type in place of a state.
 type Hover = {
-  location: MapLocation;
+  name: string;
+  region: string;
+  state: LocationState | null;
+  detail: string;
   clientX: number;
   clientY: number;
 };
@@ -208,19 +229,33 @@ function Tooltip({ hover, frameRef }: { hover: Signal<Hover | null>; frameRef: R
     return null;
   }
 
-  const state = stateOf(current.location);
+  const { state } = current;
 
   return (
     <div ref={tooltipRef} class="card pointer-events-none absolute z-2 grid gap-0.5 px-3 py-2 text-[15px] leading-5 font-bold whitespace-nowrap text-primary">
       <small class="eyebrow flex items-center gap-2">
-        {state !== "unknown" && <span class={`mark mark-${state} size-1.5!`} />}
-        {current.location.region}
-        {state === "unknown" ? "" : ` · ${state}`}
+        {state && state !== "unknown" && <span class={`mark mark-${state} size-1.5!`} />}
+        {current.region}
+        {current.detail && ` · ${current.detail}`}
       </small>
-      {shortName(current.location)}
+      {current.name}
     </div>
   );
 }
+
+// Sets the hover from a mouse pointer. Touch has no hover, so it shows the popover on tap instead.
+const hoverFrom = (hover: Signal<Hover | null>, item: Omit<Hover, "clientX" | "clientY">, event: TargetedPointerEvent<SVGGElement>) => {
+  if (event.pointerType === "mouse") {
+    hover.value = { ...item, clientX: event.clientX, clientY: event.clientY };
+  }
+};
+
+const locationHover = (location: MapLocation) => {
+  const state = stateOf(location);
+  return { name: shortName(location), region: location.region, state, detail: state === "unknown" ? "" : state };
+};
+
+const placeHover = (place: Place) => ({ name: place.name, region: place.region, state: null, detail: placeTypeLabels[place.type] });
 
 // One SVG path for all borders, as [east, north] pairs turned into map coordinates.
 const borderPath = regionBorders
@@ -314,28 +349,29 @@ function RegionLabels() {
 
 function Markers({ hover, moved }: { hover: Signal<Hover | null>; moved: RefObject<boolean> }) {
   const selected = selectedLocation.value;
-  // Missing markers draw above the other markers, and the selected marker draws above all.
+  // Dimmed markers draw below the search results, missing markers above the other markers, and the selected marker above all.
+  const rest = locations.filter((location) => location !== selected && !isDimmed(location));
   const ordered = [
-    ...locations.filter((location) => stateOf(location) !== "missing" && location !== selected),
-    ...locations.filter((location) => stateOf(location) === "missing" && location !== selected),
+    ...locations.filter((location) => location !== selected && isDimmed(location)),
+    ...rest.filter((location) => stateOf(location) !== "missing"),
+    ...rest.filter((location) => stateOf(location) === "missing"),
     ...(selected ? [selected] : []),
   ];
 
-  const updateHover = (location: MapLocation, event: TargetedPointerEvent<SVGGElement>) => {
-    if (event.pointerType === "mouse") {
-      hover.value = {
-        location,
-        clientX: event.clientX,
-        clientY: event.clientY,
-      };
-    }
-  };
+  const updateHover = (location: MapLocation, event: TargetedPointerEvent<SVGGElement>) => hoverFrom(hover, locationHover(location), event);
 
   return (
     <g>
       {ordered.map((location) => {
         const state = stateOf(location);
-        const classes = ["marker", state, location === selected && "selected", !isShown(location) && location !== selected && "hidden-marker"];
+        const dimmed = location !== selected && isDimmed(location);
+        const classes = [
+          "marker",
+          state,
+          location === selected && "selected",
+          dimmed && "dimmed-marker",
+          !isShown(location) && !dimmed && location !== selected && "hidden-marker",
+        ];
 
         return (
           <g
@@ -365,6 +401,104 @@ function Markers({ hover, moved }: { hover: Signal<Hover | null>; moved: RefObje
         );
       })}
     </g>
+  );
+}
+
+// Below this width, in metres across, the other named places show around the search results as faint landmarks.
+// Further out there are too many of them, and they would bury the results.
+const landmarkWidth = 3000;
+
+// The places that match the search, and the selected place, as labelled pins. Drawn above the location markers, because the player asked for them.
+// Zoomed in, the other places show smaller and faint, so the player sees what lies around a result.
+function PlaceMarkers({ hover, moved }: { hover: Signal<Hover | null>; moved: RefObject<boolean> }) {
+  const selected = selectedPlace.value;
+  const results = new Set(shownPlaces.value);
+  if (selected) {
+    results.add(selected);
+  }
+  const landmarks = results.size && view.value.width <= landmarkWidth ? places.filter((place) => !results.has(place)) : [];
+  // The selected place draws last, above all.
+  const ordered = [...landmarks, ...[...results].filter((place) => place !== selected), ...(selected ? [selected] : [])];
+
+  return (
+    <g>
+      {ordered.map((place) => (
+        <g
+          key={`${place.name} ${place.east} ${place.north}`}
+          class={`place-marker place-${place.type} ${place === selected ? "selected" : ""} ${results.has(place) ? "" : "place-landmark"}`}
+          transform={`translate(${toMapX(place.east)} ${toMapY(place.north)})`}
+          onClick={() => {
+            if (!moved.current) {
+              selectPlace(place, false);
+            }
+          }}
+          onPointerEnter={(event) => hoverFrom(hover, placeHover(place), event)}
+          onPointerMove={(event) => hoverFrom(hover, placeHover(place), event)}
+          onPointerLeave={() => (hover.value = null)}
+        >
+          <g transform={markerScale}>
+            {/* A pin whose tip stands on the place. */}
+            <path class="pin" d="M0 0C-2.5-5.5-9-10.5-9-17a9 9 0 0 1 18 0c0 6.5-6.5 11.5-9 17z" />
+            <circle class="pin-dot" cy={-17} r={3.5} />
+            <text class="place-label" x={results.has(place) ? 12 : 9} y={results.has(place) ? -13 : -9}>
+              {place.name}
+            </text>
+          </g>
+        </g>
+      ))}
+    </g>
+  );
+}
+
+// The quest steps and lore entries that point to a location or place, as the journal names them.
+function Mentions({ mentions }: { mentions?: readonly Mention[] }) {
+  if (!mentions?.length) {
+    return null;
+  }
+
+  return (
+    <ul class="grid max-h-36 gap-1.5 overflow-y-auto border-t border-line pt-3 text-sm leading-5">
+      {mentions.map(({ kind, title, entry }) => (
+        <li key={`${kind} ${title} ${entry}`} class="grid">
+          <span class="eyebrow">{kind === "quest" ? "Quest" : "Lore"}</span>
+          <span>
+            <span class="text-primary">{title}</span>
+            {entry && <span class="text-muted"> · {entry}</span>}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function PlacePopover() {
+  const selected = selectedPlace.value;
+  if (!selected) {
+    return null;
+  }
+
+  return (
+    <section
+      aria-label={`${selected.name}, ${selected.region}`}
+      class="card card-accent menu-in absolute bottom-3 left-3 z-3 grid w-[min(340px,calc(100%-24px))] gap-3 p-4"
+    >
+      <div class="flex items-center justify-between gap-2">
+        <span class="eyebrow">{selected.region}</span>
+        <button class="btn btn-quiet btn-icon -my-1.5 -mr-2" aria-label="Close" onClick={() => selectLocation(null, false)}>
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+            <path d="M4 4l8 8M12 4l-8 8" />
+          </svg>
+        </button>
+      </div>
+      <div class="flex flex-wrap items-center justify-between gap-2.5">
+        <h2 class="display text-[22px] leading-7">{selected.name}</h2>
+        <span class="state-tag">{placeTypeLabels[selected.type]}</span>
+      </div>
+      <p class="text-sm leading-5 text-muted tabular-nums">
+        E {numberFormat.format(selected.east)} · N {numberFormat.format(selected.north)} · Alt {numberFormat.format(selected.altitude)} m
+      </p>
+      <Mentions mentions={selected.mentions} />
+    </section>
   );
 }
 
@@ -403,6 +537,7 @@ function Popover() {
       <p class="text-sm leading-5 text-muted tabular-nums">
         E {numberFormat.format(selected.east)} · N {numberFormat.format(selected.north)} · Alt {numberFormat.format(selected.altitude)} m
       </p>
+      <Mentions mentions={locationMentions[selected.knowledgeId]} />
       <div class="flex items-center justify-between gap-2 border-t border-line pt-3">
         <button class="btn btn-outline" disabled={isAlone} onClick={() => stepBy(-1)}>
           Previous
@@ -490,7 +625,7 @@ export function MapView() {
         class={`absolute inset-0 block h-full w-full touch-none select-none ${dragging ? "cursor-grabbing" : "cursor-grab"}`}
         onWheel={handleWheel}
         onClick={(event) => {
-          if (!moved.current && !(event.target as Element).closest(".marker")) {
+          if (!moved.current && !(event.target as Element).closest(".marker, .place-marker")) {
             selectLocation(null, false);
           }
         }}
@@ -501,6 +636,7 @@ export function MapView() {
         <RegionBorders />
         <RegionLabels />
         <Markers hover={hover} moved={moved} />
+        <PlaceMarkers hover={hover} moved={moved} />
       </svg>
       <div class="tool-stack absolute top-3 right-3" role="group" aria-label="Zoom">
         <button aria-label="Zoom in" onClick={() => zoomBy(0.6)}>
@@ -521,6 +657,7 @@ export function MapView() {
       </div>
       <Tooltip hover={hover} frameRef={frameRef} />
       <Popover />
+      <PlacePopover />
       <div class="eyebrow absolute right-3 bottom-2.5 text-(--marker-label)! [text-shadow:0_1px_2px_var(--marker-edge)]">
         Map{" "}
         <a class="underline" href="https://enshrouded.wiki.gg/" target="_blank" rel="noopener">

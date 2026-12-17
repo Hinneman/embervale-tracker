@@ -2,5 +2,6 @@ dist
 bun.lock
 src/assets
 src/regions.ts
+src/places.ts
 src-tauri/target
 src-tauri/gen

@@ -409,6 +409,61 @@
   }
 
   /* Filters */
+  .search-field {
+    position: relative;
+    display: flex;
+    align-items: center;
+    color: var(--text-muted);
+
+    & svg {
+      position: absolute;
+      left: 10px;
+      width: 16px;
+      height: 16px;
+      pointer-events: none;
+    }
+
+    & input {
+      width: 100%;
+      height: 34px;
+      padding: 0 34px 0 34px;
+      border: 1px solid var(--line-strong);
+      border-radius: 3px;
+      background: var(--bg-raised);
+      font: 500 15px/20px var(--font-sans);
+      color: var(--text-primary);
+      transition: border-color var(--duration-fast) ease;
+
+      &::placeholder {
+        color: var(--text-muted);
+      }
+
+      &:hover {
+        border-color: var(--bronze);
+      }
+
+      &:focus-visible {
+        border-color: var(--ember);
+      }
+    }
+
+    & kbd {
+      position: absolute;
+      right: 8px;
+      min-width: 20px;
+      padding: 1px 5px;
+      border: 1px solid var(--line-strong);
+      border-radius: 3px;
+      font: 700 12px/16px var(--font-sans);
+      text-align: center;
+      pointer-events: none;
+    }
+
+    &:focus-within kbd {
+      display: none;
+    }
+  }
+
   .segmented {
     display: grid;
     grid-auto-columns: 1fr;
@@ -761,6 +816,100 @@
 
   &.hidden-marker {
     display: none;
+  }
+
+  /* A landmark around the search results: still there to find your way and to click, but out of the way. */
+  /* Fainter, but in their own colours and size: lit flames are already grey, and greying them further made them vanish into the map. */
+  &.dimmed-marker {
+    opacity: 0.6;
+
+    &:hover {
+      opacity: 1;
+    }
+  }
+}
+
+/* A named place found by the search, as a pin. Places, dungeons and hints differ in colour. Like the markers, one palette for both themes. */
+.place-marker,
+.place-icon {
+  --pin: #f0863a;
+
+  cursor: pointer;
+
+  &.place-dungeon {
+    --pin: #b48cf2;
+  }
+
+  &.place-hint {
+    --pin: #6fc3d6;
+  }
+
+  & .pin {
+    fill: var(--pin);
+    stroke: var(--marker-edge);
+    stroke-width: 1.5;
+    /* SVG's default transform origin is (0, 0), the pin's tip, so it grows up from the place. */
+    transition: transform 160ms var(--ease-out);
+  }
+
+  & .pin-dot {
+    fill: var(--marker-edge);
+    pointer-events: none;
+  }
+
+  &:hover .pin {
+    transform: scale(1.15);
+  }
+
+  &.selected .pin {
+    stroke: var(--marker-label);
+    stroke-width: 2.5;
+    filter: drop-shadow(0 0 6px var(--pin));
+  }
+
+  /* Another named place near the results, as a landmark: smaller and faint, with a smaller name. */
+  &.place-landmark {
+    opacity: 0.6;
+
+    & .pin {
+      transform: scale(0.7);
+    }
+
+    & .place-label {
+      font-size: 10px;
+      font-weight: 500;
+    }
+
+    &:hover {
+      opacity: 1;
+
+      & .pin {
+        transform: scale(0.85);
+      }
+    }
+  }
+}
+
+/* A search result's name beside its pin, in the style of the region names. */
+.place-label {
+  font: 600 12px/1 var(--font-sans);
+  letter-spacing: 0.02em;
+  fill: var(--marker-label);
+  stroke: var(--marker-edge);
+  stroke-width: 3px;
+  stroke-opacity: 0.75;
+  paint-order: stroke;
+  pointer-events: none;
+}
+
+/* The pin in the list stays still and fits the 18 px icon column. */
+.place-icon {
+  width: 14px;
+  height: 18px;
+  justify-self: center;
+
+  &:hover .pin {
+    transform: none;
   }
 }
 

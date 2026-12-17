@@ -20,7 +20,9 @@ import {
   type LocationKind,
   type MapLocation,
 } from "./locations.ts";
+import { places, type Place } from "./places.ts";
 import { readFog, readKnowledge } from "./save.ts";
+import { matchesQuery } from "./search.ts";
 import { flyTo, toMapX, toMapY, view } from "./viewport.ts";
 
 export type LocationState = "unknown" | "found" | "missing";
@@ -71,6 +73,8 @@ export const exploredIds = signal<ReadonlySet<number> | null>(readStoredIds(stor
 // The fog drawn as a PNG data URL, laid over the map. Null without fog.
 export const fogImage = signal<string | null>(readStoredImage());
 export const selectedLocation = signal<MapLocation | null>(null);
+// A named place picked from the search. Only one of a location and a place is selected at a time.
+export const selectedPlace = signal<Place | null>(null);
 export const errorMessage = signal("");
 // Read out by screen readers through a polite live region: the selected location and the result of loading a save.
 export const announcement = signal("");
@@ -117,10 +121,26 @@ export const unexploredCount = computed(
   () => locations.filter((location) => location.kind !== "spire" && stateOf(location) === "missing" && !isExplored(location)).length,
 );
 
-export const isShown = (location: MapLocation) =>
+// Text the player typed to find locations by name, kind, region or place.
+export const searchQuery = signal("");
+
+export const isSearching = computed(() => searchQuery.value.trim() !== "");
+
+// What the type toggles, the list mode and the fog show.
+const passesFilters = (location: MapLocation) =>
   visibleKinds.value[location.kind] && (listMode.value === "all" || stateOf(location) !== "found") && isRevealed(location);
 
+// A search looks through every location, whatever the type toggles and the list mode show, but leaves hidden what the fog hides.
+export const isShown = (location: MapLocation) =>
+  isSearching.value ? matchesQuery(location, searchQuery.value) && isRevealed(location) : passesFilters(location);
+
+// During a search, the markers the filters show but the search does not match stay on the map, dimmed, as landmarks around the results.
+export const isDimmed = (location: MapLocation) => isSearching.value && !isShown(location) && passesFilters(location);
+
 export const shownLocations = computed(() => orderedLocations.filter(isShown));
+
+// The named places only show as search results. The save does not say which of them the player has been to, so the fog does not hide them.
+export const shownPlaces = computed(() => (isSearching.value ? places.filter((place) => matchesQuery(place, searchQuery.value)) : []));
 
 export const stepLocations = computed(() => shownLocations.value.filter((location) => stateOf(location) !== "found"));
 
@@ -182,8 +202,31 @@ const stateWords: Record<LocationState, string> = {
   unknown: "not checked",
 };
 
+// How close the map zooms in on a picked location or place, in metres across.
+const closeUpWidth = 2200;
+
+export function selectPlace(place: Place, fly: boolean) {
+  batch(() => {
+    selectedLocation.value = null;
+    selectedPlace.value = place;
+  });
+  announcement.value = `${place.name}, ${place.region}`;
+
+  if (fly) {
+    flyTo({
+      centerX: toMapX(place.east),
+      centerY: toMapY(place.north),
+      width: Math.min(view.peek().width, closeUpWidth),
+    });
+  }
+}
+
+// Selecting nothing also closes a selected place.
 export function selectLocation(location: MapLocation | null, fly: boolean) {
-  selectedLocation.value = location;
+  batch(() => {
+    selectedPlace.value = null;
+    selectedLocation.value = location;
+  });
 
   if (location) {
     announcement.value = `${shortName(location)}, ${location.region}, ${stateWords[stateOf(location)]}`;
@@ -193,7 +236,7 @@ export function selectLocation(location: MapLocation | null, fly: boolean) {
     flyTo({
       centerX: toMapX(location.east),
       centerY: toMapY(location.north),
-      width: Math.min(view.peek().width, 2200),
+      width: Math.min(view.peek().width, closeUpWidth),
     });
   }
 }
@@ -236,6 +279,7 @@ export async function loadSaveBytes(read: () => Promise<Uint8Array>, quiet = fal
       exploredIds.value = explored;
       fogImage.value = image;
       selectedLocation.value = null;
+      selectedPlace.value = null;
     });
 
     const summary =

@@ -1,9 +1,24 @@
 import { beforeEach, describe, expect, test } from "vitest";
 
 import { exploredIds as findExploredIds } from "./fog.ts";
-import { locations } from "./locations.ts";
+import { locations, regions } from "./locations.ts";
+import { locationMentions, places } from "./places.ts";
 import type { FogMap } from "./save.ts";
-import { completeRegionCount, exploredIds, foundIds, isShown, regionProgress, showUnexplored, stateOf, unexploredCount } from "./state.ts";
+import { matchesQuery } from "./search.ts";
+import {
+  completeRegionCount,
+  exploredIds,
+  foundIds,
+  isDimmed,
+  isShown,
+  regionProgress,
+  searchQuery,
+  shownPlaces,
+  showUnexplored,
+  stateOf,
+  unexploredCount,
+  visibleKinds,
+} from "./state.ts";
 
 const find = (region: string, kind: string, number = 1) =>
   locations.find((location) => location.region === region && location.kind === kind && location.number === number)!;
@@ -116,6 +131,83 @@ describe("Elixir Wells", () => {
     expect(regionProgress.value.find((entry) => entry.region === "Kindlewastes")?.total).toBe(
       locations.filter((location) => location.region === "Kindlewastes" && isCounted(location)).length,
     );
+  });
+});
+
+describe("search", () => {
+  const names = (query: string) => locations.filter((location) => matchesQuery(location, query));
+
+  test("finds by kind, region and number in any order, ignoring case and apostrophes", () => {
+    expect(names("springlands SHRINE 01")).toContain(springlandsShrine);
+    expect(names("cinders root").every((location) => location.region === "Cinder's Cradle" && location.kind === "root")).toBe(true);
+    expect(names("cinders root")).toHaveLength(12);
+  });
+
+  test("finds a building block by its name and place, and shrines as flames", () => {
+    expect(names("hidden tomb").map((location) => location.name)).toContain("Bone Block");
+    expect(names("flame")).toEqual(expect.arrayContaining(locations.filter((location) => location.kind === "shrine" || location.kind === "sanctum")));
+  });
+
+  test("searches every type, whatever the toggles show", () => {
+    exploredIds.value = null;
+    visibleKinds.value = { ...visibleKinds.value, root: false };
+    searchQuery.value = "kindlewastes root 01";
+
+    expect(isShown(kindlewastesRoot)).toBe(true);
+    expect(isShown(kindlewastesSpire)).toBe(false);
+
+    searchQuery.value = "";
+    visibleKinds.value = { ...visibleKinds.value, root: true };
+  });
+
+  test("keeps the markers the filters show, dimmed, around the search results", () => {
+    exploredIds.value = null;
+    searchQuery.value = "kindlewastes root 01";
+
+    expect(isShown(kindlewastesRoot)).toBe(true);
+    expect(isDimmed(kindlewastesRoot)).toBe(false);
+    expect(isDimmed(kindlewastesSpire)).toBe(true);
+
+    visibleKinds.value = { ...visibleKinds.value, spire: false };
+    expect(isDimmed(kindlewastesSpire)).toBe(false);
+
+    visibleKinds.value = { ...visibleKinds.value, spire: true };
+    searchQuery.value = "";
+    expect(isDimmed(kindlewastesSpire)).toBe(false);
+  });
+
+  test("finds a named place of the map, such as Westcott in the Springlands, and the quest hint that leads there", () => {
+    searchQuery.value = "westcott";
+
+    expect(shownPlaces.value).toContainEqual(expect.objectContaining({ name: "Westcott", region: "Springlands", type: "place" }));
+    expect(shownPlaces.value).toContainEqual(expect.objectContaining({ name: "Hand Spindle Location", type: "hint" }));
+
+    searchQuery.value = "";
+    expect(shownPlaces.value).toEqual([]);
+  });
+
+  test("finds a place by the quest or lore entry that points to it", () => {
+    const withLore = places.find((place) => place.mentions?.some((mention) => mention.kind === "lore"))!;
+    const lore = withLore.mentions!.find((mention) => mention.kind === "lore")!;
+
+    expect(matchesQuery(withLore, lore.title)).toBe(true);
+  });
+
+  test("finds a tracked location by the quest or lore entry that points to it", () => {
+    const [id, mentions] = Object.entries(locationMentions)[0]!;
+    const location = locations.find((entry) => entry.knowledgeId === Number(id))!;
+
+    expect(matchesQuery(location, mentions[0]!.title)).toBe(true);
+  });
+
+  test("every place lies on the map, in a region of the list", () => {
+    for (const place of places) {
+      expect(regions).toContain(place.region);
+      expect(place.east).toBeGreaterThan(0);
+      expect(place.east).toBeLessThan(10240);
+      expect(place.north).toBeGreaterThan(0);
+      expect(place.north).toBeLessThan(10240);
+    }
   });
 });
 

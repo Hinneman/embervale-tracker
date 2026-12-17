@@ -8,7 +8,7 @@ Embervale Tracker shows a map of Embervale with every Flame Shrine, Flame Sanctu
 
 Embervale Tracker is based on [enshrouded-flames-finder](https://github.com/quantumsheep/enshrouded-flames-finder) by quantumsheep, and is licensed under the same Apache License 2.0.
 
-*Unofficial fan project. Not affiliated with or endorsed by Keen Games. Enshrouded and its content are the property of Keen Games GmbH.*
+_Unofficial fan project. Not affiliated with or endorsed by Keen Games. Enshrouded and its content are the property of Keen Games GmbH._
 
 ## Why does this project exist?
 
@@ -68,6 +68,10 @@ Flames, obelisks, roots, wells and building blocks under the fog, on ground you 
 
 To move around the map, drag it, and zoom with the mouse wheel or the **+** and **−** buttons.
 
+### Search
+
+Type in the search field at the top of the list, or press **/** to jump to it. The search finds the tracked locations and every named place on the game's map: towns such as Westcott, dungeons, vaults, lakes and camps, and the hint markers of quests and lore. It also finds a place by the quest or lore entry that points to it, so searching for a book's title shows where it leads. Matching places appear as pins on the map. Click one to see the quests and lore entries that mention it. Press **Escape** to clear the search.
+
 ## Where to find your save
 
 You need this only in the browser. The desktop app finds your saves on its own.
@@ -107,6 +111,12 @@ kfc-parser unpack -g <Enshrouded folder> -o <output folder>
 
   ```sh
   bun scripts/generate-regions.ts <output folder>/BiomeMapResource/509feadb-4c60-425f-9c7c-deeefd9b6920_6287e034_0.json
+  ```
+
+- **Named places** (`src/places.ts`): every entity of the world's chunks whose template has a `MapMarker`, named by its `LocaTagComponent`. The quest steps and lore entries of `JournalRegistryResource` point to them through `mapMarkerReference`. The English text is not unpacked, so the script reads the `En_Us` text of `LocaTagCollectionResource` straight from the game's `.dat` files, through the content index of `enshrouded.kfc`. A loca id is the FNV-1a hash of its GUID. The region comes from the biome map, so Low Meadows' places count as Springlands.
+
+  ```sh
+  bun scripts/generate-places.ts <Enshrouded folder> <output folder>
   ```
 
 ### Desktop app
